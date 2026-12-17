@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-beta.2
+
+Documentation only. No changes to the library code or API.
+
+- Redesigned the README: banner, badges, a quick start, a feature overview, entry points, a comparison with other React grids, browser and React support, and a roadmap. The detailed guides are still there, in collapsible sections. Known limitations are still listed.
+
 ## 0.2.0-beta.1
 
 First public release. The package was called `pukal-grid` during development and is now `@tablio/react`.

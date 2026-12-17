@@ -1,6 +1,6 @@
 # Validation and release scope
 
-This is the 0.2.0-beta.1 release of `@tablio/react`, called `pukal-grid` during development. The provisional [feature inventory](feature-coverage.json) records 47 of 64 contracts implemented (73.4%), four partial and 13 missing. Partial contracts receive zero credit. This is a product checklist, not exhaustive AG Grid parity, an API compatibility score or a performance comparison. See [FEATURES.md](FEATURES.md) for exact API boundaries.
+This is the 0.2.0-beta.2 release of `@tablio/react`, called `pukal-grid` during development. The provisional [feature inventory](feature-coverage.json) records 47 of 64 contracts implemented (73.4%), four partial and 13 missing. Partial contracts receive zero credit. This is a product checklist, not exhaustive AG Grid parity, an API compatibility score or a performance comparison. See [FEATURES.md](FEATURES.md) for exact API boundaries.
 
 ## References
 

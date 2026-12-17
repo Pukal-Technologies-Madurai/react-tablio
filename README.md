@@ -1,41 +1,119 @@
-# React Tablio
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Pukal-Technologies-Madurai/react-tablio/main/.github/assets/banner.svg" alt="React Tablio — a virtualized React data grid with editing, grouping, pivot tables, workers and charts" width="100%">
+</p>
 
-An independent React data grid package with virtualized rendering, client data engines, remote block loading, worker processing and opt-in SVG charts. Current version: **0.2.0-beta.1**.
+<h1 align="center">React Tablio</h1>
 
-This package is original code. It is not an AG Grid fork, drop-in API replacement, or a complete implementation of the AG Grid feature catalog. See [RESEARCH.md](RESEARCH.md) for observed behavior, supported features, limits and outstanding work.
+<p align="center">
+  A virtualized React data grid with built-in editing, grouping, pivot tables, remote loading, background processing and optional charts.<br>
+  Built for React 18 and 19 with TypeScript support and an MIT license.
+</p>
 
-## Known limitations of this beta
+<p align="center">
+  <a href="https://www.npmjs.com/package/@tablio/react"><img src="https://img.shields.io/npm/v/@tablio/react/beta?label=npm%40beta&color=087f6b" alt="npm version"></a>
+  <a href="https://www.npmjs.com/package/@tablio/react"><img src="https://img.shields.io/npm/dm/@tablio/react?color=087f6b" alt="npm downloads"></a>
+  <a href="https://github.com/Pukal-Technologies-Madurai/react-tablio/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/Pukal-Technologies-Madurai/react-tablio/validate.yml?branch=main&label=CI" alt="CI status"></a>
+  <a href="https://bundlephobia.com/package/@tablio/react"><img src="https://img.shields.io/bundlephobia/minzip/@tablio/react?label=minzipped" alt="Bundle size"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/npm/l/@tablio/react?color=087f6b" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/TypeScript-included-3178c6?logo=typescript&logoColor=white" alt="TypeScript types included">
+  <img src="https://img.shields.io/badge/React-18%20%7C%2019-61dafb?logo=react&logoColor=black" alt="React 18 and 19">
+  <a href="https://github.com/Pukal-Technologies-Madurai/react-tablio/stargazers"><img src="https://img.shields.io/github/stars/Pukal-Technologies-Madurai/react-tablio?style=social" alt="GitHub stars"></a>
+</p>
 
-- **Screen readers:** roles, names and keyboard use are tested automatically, but nobody has yet tested the grid with NVDA, VoiceOver or TalkBack.
-- **Touch:** opening rows, column moving and column resizing are tested with emulated touch in Chromium only, not on a real phone or tablet.
-- **Performance:** 100,000 rows scroll correctly, but no limits for frame time, memory or update speed have been set or measured.
-- **Formulas:** experimental. They are numeric only and are not Excel formulas.
+<p align="center">
+  <!-- TODO(v0.3.0): add "Live Demo" and "Playground" links once the docs site is deployed. -->
+  <a href="docs/"><b>Documentation</b></a> ·
+  <a href="#interactive-examples"><b>Examples</b></a> ·
+  <a href="#performance"><b>Performance</b></a> ·
+  <a href="https://www.npmjs.com/package/@tablio/react"><b>npm</b></a> ·
+  <a href="CHANGELOG.md"><b>Changelog</b></a>
+</p>
 
-The API can still change before 1.0. Saved views from 0.2.0-alpha.1 are upgraded when restored.
+<!-- TODO(v0.3.0): add an animated demo GIF here (sorting, editing, grouping, 100K-row scroll). -->
 
-## Develop
+---
 
-```sh
-npm install
-npm test
-npm run typecheck
-npm run benchmark
-npm pack
-```
-
-The live documentation site is in [docs/](docs/). Run `npm ci`, `npm test`, and `npm run build` there to verify the examples and static site. The site links to this package locally and includes a feature inventory that makes partial and planned work visible. [ROADMAP.md](ROADMAP.md) records implementation priorities and release acceptance criteria.
-
-For the release procedure and npm account requirements, see [PUBLISHING.md](PUBLISHING.md).
-
-The packed artifact is tested with React 18.3.1 and 19.3.1, including server rendering and subpath imports. The library ships native ESM, TypeScript declarations and a CSS entry. React is not bundled. Library source requires no build step. The project repository is https://github.com/Pukal-Technologies-Madurai/react-tablio.
-
-## Use in React
+## Quick start
 
 ```sh
 npm install @tablio/react@beta
 ```
 
-You need React 18 or 19. TypeScript types are included.
+```tsx
+import {DataGrid, type GridColumn} from '@tablio/react';
+import '@tablio/react/style.css';
+
+type Employee = {id: number; name: string; role: string; salary: number};
+
+const rows: Employee[] = [
+  {id: 1, name: 'Arun', role: 'Engineer', salary: 50000},
+  {id: 2, name: 'Priya', role: 'Designer', salary: 70000},
+  {id: 3, name: 'Kumar', role: 'Analyst', salary: 35000},
+];
+
+const columns: GridColumn<Employee>[] = [
+  {id: 'name', header: 'Name'},
+  {id: 'role', header: 'Role'},
+  {id: 'salary', header: 'Salary'},
+];
+
+const getRowId = (row: Employee) => row.id;
+
+export function Employees() {
+  return <DataGrid rows={rows} columns={columns} getRowId={getRowId} height={400} />;
+}
+```
+
+That's a sortable, virtualized grid. Add `showToolbar`, `pagination`, `editable` columns, `groupBy` and more as you need them. React 18 or 19 is required; TypeScript types are included and React is not bundled.
+
+## Key features
+
+| | |
+|---|---|
+| **Virtualization** | Row virtualization with overscan, horizontal column culling, and compressed scrolling for very large logical datasets. 100,000 rows are tested in Chromium, Firefox and WebKit. |
+| **Sorting & filtering** | Multi-column sort, quick search, built-in text/number/date/select filters, and typed AND/OR/NOT filter expressions. |
+| **Editing** | Text, number, date, select and checkbox editors with `parse`, `validate` and `validateAsync`. Rectangular cell selection, copy, atomic paste and undo/redo. |
+| **Grouping, trees & pivots** | Multi-level row grouping with aggregations, tree data, and a `PivotGrid` component. |
+| **Columns** | Resizing (mouse, touch and keyboard), drag reorder, pinning, hiding, nested header groups and pinned top/bottom rows. |
+| **Remote data** | `RemoteDataGrid` with block loading, a bounded LRU cache, deduplication, retries and cancellation. |
+| **Web Workers** | Run sorting, filtering and aggregation off the main thread. |
+| **Charts** | Opt-in SVG sparklines and line, bar, scatter and pie charts. |
+| **Formulas** | Experimental numeric calculated columns (`[price] * [quantity]`). |
+| **Theming & i18n** | Light and dark themes, density presets, full-viewport mode and overridable interface strings. |
+| **Export & state** | CSV export with formula-injection protection, and saved/restored view state. |
+| **Accessibility** | ARIA grid roles and full keyboard navigation, scanned with axe in CI. |
+
+Everything ships as native ESM with TypeScript declarations. The headless data engine is available separately:
+
+| Entry point | Contents |
+|---|---|
+| `@tablio/react` | `DataGrid`, `RemoteDataGrid`, `PivotGrid`, `useGridHistory` |
+| `@tablio/react/style.css` | Grid styles and themes |
+| `@tablio/react/models` | Headless filtering, grouping, pivoting, trees, pagination and history |
+| `@tablio/react/core` | Core helpers including CSV export |
+| `@tablio/react/datasource` | `createBlockDatasource` for remote loading |
+| `@tablio/react/worker` | `createGridWorker` |
+| `@tablio/react/charts` | `Sparkline`, `Chart`, `aggregateChartData` |
+| `@tablio/react/formulas` | `createFormulaEvaluator` |
+
+## Interactive examples
+
+The [documentation site](docs/) has live examples, each with its source code: the basic grid, filtering, selection, editing, async validation, custom cells and editors, grouping, columns, layout, details, state, history, remote loading, virtualization, models, workers, charts and extensions.
+
+To run it locally:
+
+```sh
+cd docs
+npm ci
+npm run dev
+```
+
+There are also typed examples in [examples/](examples/): [basic.tsx](examples/basic.tsx), [advanced.tsx](examples/advanced.tsx) and [remote.tsx](examples/remote.tsx).
+
+## Guides
+
+<details>
+<summary><b>A fuller example: editing, validation and charts</b></summary>
 
 ```tsx
 import {useState} from 'react';
@@ -71,9 +149,10 @@ export function Trades({initialRows}: {initialRows: Trade[]}) {
 
 Keep `rows`, columns, filter/sort objects, callbacks and grouping arrays stable between actual changes. Row IDs and column IDs must be unique and stable. Update rows immutably. Callbacks propose changes; application code validates, authorizes and commits its business data. No source rows are mutated by the grid. `onPasteCells(changes)` receives a complete parsed/validated paste batch once, so the application can commit atomically. Copy uses the Clipboard API where available; paste accepts tab/newline-separated text, not the complete Excel clipboard format.
 
-## Interactive grid
+</details>
 
-`DataGrid` supports:
+<details>
+<summary><b>Everything <code>DataGrid</code> supports</b></summary>
 
 - Row virtualization with overscan, horizontal column culling, fixed row height and compressed physical scrolling for large logical datasets.
 - Controlled/uncontrolled multi-sort. Click cycles ascending/descending/none; Shift adds columns.
@@ -91,9 +170,12 @@ Keep `rows`, columns, filter/sort objects, callbacks and grouping arrays stable 
 
 Grid height includes its toolbar/header/pagination. Fixed row height must be at least 20 CSS pixels. Pinning more columns than fit in the viewport can obscure unpinned columns; size your layout accordingly. Accessibility roles and keyboard behavior are tested, but comprehensive screen-reader/browser conformance remains a release gate.
 
-See [FEATURES.md](FEATURES.md) for API examples, exact feature boundaries and the release checklist. The [docs/](docs/) app provides live examples, feature coverage, navigation, and source tabs. Run `npm ci` and `npm run dev` in that directory.
+See [FEATURES.md](FEATURES.md) for API examples, exact feature boundaries and the release checklist.
 
-## Typed filters
+</details>
+
+<details>
+<summary><b>Typed filters</b></summary>
 
 ```tsx
 <DataGrid {...props} filterExpression={{type: 'and', conditions: [
@@ -104,7 +186,10 @@ See [FEATURES.md](FEATURES.md) for API examples, exact feature boundaries and th
 
 The headless `/models` module provides `compileFilter` and `filterRows`; text, number, date, set, AND, OR and NOT expressions are supported. Invalid expressions fail during compilation. Numeric strings are not silently coerced to numbers. Check the declarations for exact operators.
 
-## Grouping, tree data and pivoting
+</details>
+
+<details>
+<summary><b>Grouping, tree data and pivoting</b></summary>
 
 ```tsx
 <DataGrid {...props} groupBy={['sector', 'country']}
@@ -121,7 +206,10 @@ Groups expand on demand; use `expandedGroupIds` and `onExpandedGroupIdsChange` f
 
 The `/models` entry also exports `groupRows`, `flattenGroups`, `pivotRows`, `buildTree`, `flattenTree`, `paginateRows`, column-state helpers and a bounded immutable-snapshot `createHistory`. The React `useGridHistory` hook provides rows and handlers that connect editing, paste and transactions to application-owned undo/redo.
 
-## Remote data
+</details>
+
+<details>
+<summary><b>Remote data</b></summary>
 
 ```tsx
 import {useMemo} from 'react';
@@ -152,7 +240,10 @@ Loading has bounded cache, concurrency and pending requests, deduplication, retr
 
 Remote sorting/filtering must be implemented by your server. Use controlled sort/filter state and call `datasource.reset({sort,filters})` when it changes; the grid cannot infer your backend query contract. Remote grouping/pivoting protocols, live viewport push updates and global server-side selection are not implemented. Client pagination/grouping props cannot be combined with remote virtual rows.
 
-## Workers
+</details>
+
+<details>
+<summary><b>Web Workers</b></summary>
 
 ```js
 import {createGridWorker} from '@tablio/react/worker';
@@ -169,7 +260,10 @@ Workers are created lazily using a module-worker URL. A running cancellation ter
 
 Workers currently copy full inputs/results and may take longer overall than direct processing. They isolate CPU work from the UI thread; this is not a speedup guarantee. Persistent worker datasets and index-only transfers remain future optimization work.
 
-## Calculated columns
+</details>
+
+<details>
+<summary><b>Calculated columns (experimental)</b></summary>
 
 ```js
 import {createFormulaEvaluator} from '@tablio/react/formulas';
@@ -183,21 +277,89 @@ const totals = evaluator.evaluate(row);
 
 The numeric language supports literals/scientific notation, references, arithmetic, parentheses and SUM/AVG/MIN/MAX/ABS/ROUND. Compilation validates unknown references and dependency cycles. It never evaluates JavaScript. Null, nonnumeric and nonfinite references, division by zero and overflow fail explicitly. This is not Excel formula compatibility or an integrated formula editor.
 
-## Visualization and export
+</details>
+
+<details>
+<summary><b>Charts and export</b></summary>
 
 `@tablio/react/charts` exports bounded sparklines, single-series line/bar/scatter/pie `Chart` primitives and `aggregateChartData`. Charts support native SVG titles, labels and optional keyboard-accessible datum callbacks. Sampling preserves gaps/extrema, but it still scans and allocates from its input. Pie charts reject negative values and category counts above their bound rather than silently altering proportions.
 
 The `/core` module includes CSV export with formula protection on by default. Integrated chart authoring, zoom, legends, multiple series, Excel/PDF export and rich clipboard formats are not included.
 
-## Performance and validation
+</details>
 
-The no-op client model preserves input identity. Filtering is linear in rows × active conditions, sorting is O(n log n), and flat transactions rebuild an O(n) map. Virtual row rendering scales with the visible window; column layout/culling scans column definitions. Grouping/pivoting, formulas and tree construction remain synchronous unless the application delegates suitable transforms. Oversized client processing can block the main thread.
+## Performance
 
-The test suite covers model correctness, remote request lifecycle, actual worker execution, numeric formulas, SVG geometry and React interactions. Browser scenarios cover controls, editing, details, column geometry, responsive layouts, automated accessibility and 100,000-row virtual rendering in Chromium, Firefox and WebKit. These are correctness/smoke checks, not comparative FPS or memory benchmarks. [RESEARCH.md](RESEARCH.md) records current evidence and limits.
+**Published benchmarks are coming in v0.4.0.** Until then, here is what is known:
 
-## Publication
+- Virtual row rendering scales with the visible window, not the dataset. 100,000-row virtual rendering is tested in Chromium, Firefox and WebKit.
+- The no-op client model preserves input identity. Filtering is linear in rows × active conditions, sorting is O(n log n), and flat transactions rebuild an O(n) map. Column layout/culling scans column definitions.
+- Grouping/pivoting, formulas and tree construction are synchronous unless you delegate suitable transforms to a [worker](#guides). Oversized client processing can block the main thread.
 
-`prepublishOnly` runs the release gate, which blocks publishing while release blockers are recorded or maintainer approval is missing: a percentage alone does not establish stability. [feature-coverage.json](feature-coverage.json) records 47 of 64 provisional contracts implemented (73.4%); partial contracts receive zero credit. This is not a measured percentage of the entire AG Grid catalog. [release-readiness.json](release-readiness.json) records the approval and the known limitations.
+[work-benchmark.mjs](work-benchmark.mjs) measures data-engine operations (sorting, filtering and aggregation on one million rows) with `npm run benchmark`. Browser rendering, scrolling, memory and comparison benchmarks are planned; no frame-time, memory or update-speed targets have been measured yet.
+
+## How Tablio compares
+
+| | React Tablio | TanStack Table | AG Grid | React Data Grid |
+|---|---|---|---|---|
+| Approach | Ready-made grid component + headless models | Headless (you build the UI) | Ready-made grid component | Ready-made grid component |
+| License | MIT | MIT | MIT Community + commercial Enterprise | MIT |
+| Grouping, trees and pivots | Included | Grouping included; you render it | In Enterprise | Grouping included |
+| Remote block loading | Included | You build it | Server-side row model in Enterprise | You build it |
+| Web Worker processing | Included | — | — | — |
+| Built-in charts | Opt-in SVG charts | — | Integrated charts in Enterprise | — |
+| Maturity | Beta (0.x) | Mature | Mature | Mature |
+
+This compares approach and packaging, not speed. Tablio is younger and smaller than these projects; pick it if you want an MIT grid with grouping, pivots, remote loading and workers in one package. See [RESEARCH.md](RESEARCH.md) for exactly what is and isn't supported.
+
+## Browser and framework support
+
+| | Supported and tested |
+|---|---|
+| React | 18.3.1 and 19.3.1, including server rendering and subpath imports, tested against the packed tarball |
+| Browsers | Chromium, Firefox and WebKit (Playwright scenarios with automated accessibility scans) |
+| TypeScript | Declarations included for every entry point |
+| Module format | Native ESM; library source needs no build step |
+| Node.js (tooling) | 20 or later |
+
+Touch interactions are tested with emulated touch in Chromium only.
+
+## Known limitations
+
+This is a beta, and the API can still change before 1.0.
+
+- **Screen readers:** roles, names and keyboard use are tested automatically, but nobody has yet tested the grid with NVDA, VoiceOver or TalkBack.
+- **Touch:** opening rows, column moving and column resizing are tested with emulated touch in Chromium only, not on a real phone or tablet.
+- **Performance:** 100,000 rows scroll correctly, but no limits for frame time, memory or update speed have been set or measured.
+- **Formulas:** experimental. They are numeric only and are not Excel formulas.
+- **Not included yet:** Excel/PDF export, rich clipboard formats, remote grouping/pivoting, live push updates and server-side selection.
+
+Saved views from 0.2.0-alpha.1 are upgraded when restored. React Tablio is original code. It is not an AG Grid fork or a drop-in API replacement.
+
+## Roadmap
+
+Tablio is heading for a stable 1.0. Upcoming releases focus on:
+
+- **0.3.0 — Developer experience:** this README, a deployed documentation site, a live playground and more themes.
+- **0.4.0 — Performance:** published, reproducible browser and memory benchmarks, and bundle-size tracking.
+- **0.5.0 — Business features:** Excel import/export, PDF export, an advanced filter builder and batch editing.
+- **0.6.0 and later:** headless hooks, plugins, server-side grouping and pivoting, and accessibility acceptance testing.
+
+[ROADMAP.md](ROADMAP.md) has the detailed priorities and release acceptance criteria. [feature-coverage.json](feature-coverage.json) tracks 64 provisional feature contracts, 47 of them (73.4%) implemented. Partial contracts get zero credit, and this is not a percentage of the AG Grid catalog.
+
+## Contributing
+
+Bug reports, feature requests and pull requests are welcome. Please [open an issue](https://github.com/Pukal-Technologies-Madurai/react-tablio/issues) first for anything large.
+
+```sh
+npm install
+npm test
+npm run typecheck
+npm run benchmark
+```
+
+<details>
+<summary><b>Full validation and release checks</b></summary>
 
 ```sh
 npm test
@@ -209,4 +371,14 @@ npm pack --dry-run
 npm run release:check
 ```
 
-For the three-browser suite in PowerShell, set `$env:GRID_BROWSER_MATRIX='1'` before `npm.cmd run test:browser`. On POSIX shells use `GRID_BROWSER_MATRIX=1 npm run test:browser`. The default uses installed Edge on Windows; set `PLAYWRIGHT_BROWSER=chromium` to use bundled Chromium. Review and resolve the recorded release gates before any publication.
+For the three-browser suite in PowerShell, set `$env:GRID_BROWSER_MATRIX='1'` before `npm.cmd run test:browser`. On POSIX shells use `GRID_BROWSER_MATRIX=1 npm run test:browser`. The default uses installed Edge on Windows; set `PLAYWRIGHT_BROWSER=chromium` to use bundled Chromium.
+
+To check the documentation site, run `npm ci`, `npm test` and `npm run build` in [docs/](docs/).
+
+`prepublishOnly` runs the release gate, which blocks publishing while release blockers are recorded or maintainer approval is missing. [release-readiness.json](release-readiness.json) records the approval and the known limitations. For the release procedure and npm account requirements, see [PUBLISHING.md](PUBLISHING.md).
+
+</details>
+
+## License
+
+[MIT](LICENSE) © React Tablio contributors

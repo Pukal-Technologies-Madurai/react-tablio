@@ -4,7 +4,7 @@ import React, {
 import {buildRowModel, valueOf, windowRange, toCsv} from './core.js';
 import {compileFilter, groupRows, flattenGroups, buildTree, flattenTree, pivotRows} from './models.js';
 import {ColumnFilter, SelectionCheckbox, columnFiltersToExpression, defaultLocale, resolvedColumnState, validateColumnState, parseEditorValue, validateChangesAsync, migrateGridState, optionList} from './grid-options.js';
-import {createRowLayout} from './row-layout.js';
+import {createSizedLayout} from './row-layout.js';
 import {compileColumnGroups, headerGroupRows, resolveColumnGroups} from './header-groups.js';
 export * from './core.js';
 export * from './models.js';
@@ -130,7 +130,7 @@ export function DataGrid({
   showRowNumbers = false, renderRowActions, onRowClick, onCellClick, onCellContextMenu,
   density: controlledDensity, onDensityChange, showDensitySelector = false, enableFullscreen = false,
   localeText = EMPTY_OBJECT, theme = 'light', renderToolbar, className = '', style, initialState,
-  renderDetailPanel, detailRowHeight = 180, expandedDetailIds: controlledDetails, onExpandedDetailIdsChange,
+  getRowHeight, renderDetailPanel, detailRowHeight = 180, expandedDetailIds: controlledDetails, onExpandedDetailIdsChange,
   pinnedTopRows = EMPTY, pinnedBottomRows = EMPTY,
   columnGroups = EMPTY, openColumnGroupIds: controlledOpenGroups, onOpenColumnGroupIdsChange,
 }) {
@@ -302,9 +302,23 @@ export function DataGrid({
   const entryAt = index => index < 0 ? pinnedEntry('top', pinnedTopRows[index + topCount])
     : index >= count ? pinnedEntry('bottom', pinnedBottomRows[index - count])
     : detailEntries ? detailEntries[index] : baseEntryAt(index);
-  const detailLayout = useMemo(() => detailEntries ? createRowLayout(detailEntries, rowHeight, detailRowHeight) : null, [detailEntries, rowHeight, detailRowHeight]);
+  // Variable heights (detail panels or getRowHeight) need a prefix layout; fixed rows stay O(1).
+  const detailLayout = useMemo(() => {
+    if (!detailEntries && !getRowHeight) return null;
+    return createSizedLayout(count, index => {
+      const entry = detailEntries ? detailEntries[index] : baseEntryAt(index);
+      if (entry?.type === 'detail') return detailRowHeight;
+      if (getRowHeight && entry?.type === 'row') {
+        const size = getRowHeight({row: entry.row, rowId: entry.id, index: entry.dataIndex ?? index + pageOffset});
+        if (Number.isFinite(size) && size >= 20) return size;
+      }
+      return rowHeight;
+    });
+    // baseEntryAt reads the dependencies listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detailEntries, getRowHeight, count, rowHeight, detailRowHeight, nodes, model, getRowAt, pageOffset, getRowId]);
   const rowOffset = index => detailLayout ? detailLayout.offset(index) : index * rowHeight;
-  const rowSize = index => detailLayout ? detailLayout.height(index) : rowHeight;
+  const rowSize = index => detailLayout && index >= 0 && index < count ? detailLayout.height(index) : rowHeight;
   const footerHeight = pagination ? 40 : 0;
   const hasToolbar = showToolbar || showQuickFilter || showDensitySelector || enableFullscreen || renderToolbar;
   const toolbarHeight = hasToolbar ? measuredToolbarHeight : 0;
@@ -665,8 +679,10 @@ export function DataGrid({
       ArrowDown: [rowIndex + 1, item.index], ArrowUp: [rowIndex - 1, item.index],
       ArrowLeft: [rowIndex, item.index - 1], ArrowRight: [rowIndex, item.index + 1],
       // Stop at the body edge before stepping into a pinned section.
-      PageDown: [rowIndex < count - 1 ? Math.min(count - 1, rowIndex + pageRows) : rowIndex + 1, item.index],
-      PageUp: [rowIndex > 0 ? Math.max(0, rowIndex - pageRows) : rowIndex - 1, item.index],
+      PageDown: [rowIndex < count - 1 ? Math.min(count - 1, Math.max(rowIndex + 1, detailLayout && isBodyRow(rowIndex)
+        ? detailLayout.indexAt(rowOffset(rowIndex) + bodyHeight) - 1 : rowIndex + pageRows)) : rowIndex + 1, item.index],
+      PageUp: [rowIndex > 0 ? Math.max(0, Math.min(rowIndex - 1, detailLayout && isBodyRow(rowIndex)
+        ? detailLayout.indexAt(Math.max(0, rowOffset(rowIndex) - bodyHeight)) + 1 : rowIndex - pageRows)) : rowIndex - 1, item.index],
       Home: [event.ctrlKey || event.metaKey ? 0 : rowIndex, 0],
       End: [event.ctrlKey || event.metaKey ? count - 1 : rowIndex, layout.items.length - 1],
     };
@@ -676,8 +692,8 @@ export function DataGrid({
       event.preventDefault(); moveFocus(...destination, event.shiftKey);
     }
   };
-  const cellStyle = (item, header = false) => ({
-    position: 'absolute', width: item.width, height: rowHeight,
+  const cellStyle = (item, header = false, height = rowHeight) => ({
+    position: 'absolute', width: item.width, height,
     left: item.column.pinned === 'left' ? scroll.left + item.pinOffset
       : item.column.pinned === 'right' ? scroll.left + scroll.width - item.pinOffset - item.width : item.left,
     zIndex: item.column.pinned ? 2 : 0,
@@ -799,7 +815,7 @@ export function DataGrid({
       className: `sg-row${entry.type === 'row' && editing?.id === entry.id ? ' pg-editing' : ''}${entry.type === 'group' ? ' pg-group' : ''}${rowPinned ? ' pg-pinned-row' : ''}`,
       onClick: event => {if (hasData && !isInteractive(event)) onRowClick?.({row: entry.row, rowId, event, ...pinnedInfo});},
       style: {position: 'absolute', top,
-        width: Math.max(layout.width, scroll.width), height: rowHeight},
+        width: Math.max(layout.width, scroll.width), height: rowPinned ? rowHeight : rowSize(index)},
     }, visible.map(item => {
       const column = item.column;
       const value = hasData ? valueOf(entry.row, column) : entry.aggregates?.[column.id];
@@ -840,7 +856,7 @@ export function DataGrid({
       return h('div', {
         role: 'gridcell', key: column.id, 'aria-colindex': item.index + 1,
         tabIndex: index === tabRow && item.index === tabCol ? 0 : -1,
-        className: `sg-cell${inRange ? ' pg-cell-selected' : ''}`, style: cellStyle(item),
+        className: `sg-cell${inRange ? ' pg-cell-selected' : ''}`, style: cellStyle(item, false, rowPinned ? rowHeight : rowSize(index)),
         ref: element => {const key = `${index}:${item.index}`; if (element) cellRefs.current.set(key, element); else cellRefs.current.delete(key);},
         onFocus: () => setFocus({row: index, col: item.index}),
         onClick: event => {if (isInteractive(event)) return; setFocus({row: index, col: item.index});

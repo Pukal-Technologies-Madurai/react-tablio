@@ -21,10 +21,11 @@
 </p>
 
 <p align="center">
-  <!-- TODO(v0.3.0): add "Live Demo" and "Playground" links once the docs site is deployed. -->
-  <a href="docs/"><b>Documentation</b></a> ·
+  <a href="https://pukal-technologies-madurai.github.io/react-tablio/"><b>Live Demo</b></a> ·
+  <a href="https://pukal-technologies-madurai.github.io/react-tablio/"><b>Documentation</b></a> ·
+  <a href="https://pukal-technologies-madurai.github.io/react-tablio/#/playground"><b>Playground</b></a> ·
   <a href="#interactive-examples"><b>Examples</b></a> ·
-  <a href="#performance"><b>Performance</b></a> ·
+  <a href="BENCHMARKS.md"><b>Performance Benchmarks</b></a> ·
   <a href="https://www.npmjs.com/package/@tablio/react"><b>npm</b></a> ·
   <a href="CHANGELOG.md"><b>Changelog</b></a>
 </p>
@@ -36,7 +37,7 @@
 ## Quick start
 
 ```sh
-npm install @tablio/react@beta
+npm install @tablio/react
 ```
 
 ```tsx
@@ -290,13 +291,22 @@ The `/core` module includes CSV export with formula protection on by default. In
 
 ## Performance
 
-**Published benchmarks are coming in v0.4.0.** Until then, here is what is known:
+Measured in headless Chromium on an AMD Ryzen 7 7435HS laptop, median of 5 runs. Full method and environment: [BENCHMARKS.md](BENCHMARKS.md).
 
-- Virtual row rendering scales with the visible window, not the dataset. 100,000-row virtual rendering is tested in Chromium, Firefox and WebKit.
-- The no-op client model preserves input identity. Filtering is linear in rows × active conditions, sorting is O(n log n), and flat transactions rebuild an O(n) map. Column layout/culling scans column definitions.
-- Grouping/pivoting, formulas and tree construction are synchronous unless you delegate suitable transforms to a [worker](#guides). Oversized client processing can block the main thread.
+| Benchmark | 10K rows | 100K rows | 1M rows |
+|---|---|---|---|
+| Initial render | 35 ms | 42 ms | — |
+| Sort | 28 ms | 44 ms | 411 ms |
+| Quick search | 27 ms | 52 ms | 554 ms |
+| Scrolling | — | 60 FPS | 60 FPS |
+| Cell edit commit | — | 33 ms | — |
 
-[work-benchmark.mjs](work-benchmark.mjs) measures data-engine operations (sorting, filtering and aggregation on one million rows) with `npm run benchmark`. Browser rendering, scrolling, memory and comparison benchmarks are planned; no frame-time, memory or update-speed targets have been measured yet.
+- 1,000 columns mount in 44 ms and scroll horizontally at 60 FPS (column virtualization).
+- 10,000 live row updates per second keep 60 FPS.
+- The main entry point is **19.7 KB gzip** (`npm run size`).
+- CI fails a pull request that misses a budget: 10K-row render < 200 ms, scrolling ≥ 55 FPS, edit commit < 50 ms.
+
+Numbers on your hardware will differ. Run `npm run benchmark:browser` to measure them. No comparisons with other grids are published yet.
 
 ## How Tablio compares
 
@@ -326,11 +336,11 @@ Touch interactions are tested with emulated touch in Chromium only.
 
 ## Known limitations
 
-This is a beta, and the API can still change before 1.0.
+Tablio is pre-1.0, and the API can still change before 1.0.
 
 - **Screen readers:** roles, names and keyboard use are tested automatically, but nobody has yet tested the grid with NVDA, VoiceOver or TalkBack.
 - **Touch:** opening rows, column moving and column resizing are tested with emulated touch in Chromium only, not on a real phone or tablet.
-- **Performance:** 100,000 rows scroll correctly, but no limits for frame time, memory or update speed have been set or measured.
+- **Performance:** budgets for render time, scrolling and edit latency are checked in CI, but only in Chromium. Results are from one machine; see [BENCHMARKS.md](BENCHMARKS.md).
 - **Formulas:** experimental. They are numeric only and are not Excel formulas.
 - **Not included yet:** Excel/PDF export, rich clipboard formats, remote grouping/pivoting, live push updates and server-side selection.
 
@@ -340,12 +350,12 @@ Saved views from 0.2.0-alpha.1 are upgraded when restored. React Tablio is origi
 
 Tablio is heading for a stable 1.0. Upcoming releases focus on:
 
-- **0.3.0 — Developer experience:** this README, a deployed documentation site, a live playground and more themes.
-- **0.4.0 — Performance:** published, reproducible browser and memory benchmarks, and bundle-size tracking.
+- **0.3.0 — Developer experience:** this README, a deployed documentation site, a live playground, `theme="auto"` and community guidelines.
+- **0.4.0 — Performance:** published, reproducible browser and memory benchmarks, bundle-size tracking, faster sorting and variable row heights.
 - **0.5.0 — Business features:** Excel import/export, PDF export, an advanced filter builder and batch editing.
 - **0.6.0 and later:** headless hooks, plugins, server-side grouping and pivoting, and accessibility acceptance testing.
 
-[ROADMAP.md](ROADMAP.md) has the detailed priorities and release acceptance criteria. [feature-coverage.json](feature-coverage.json) tracks 64 provisional feature contracts, 47 of them (73.4%) implemented. Partial contracts get zero credit, and this is not a percentage of the AG Grid catalog.
+[ROADMAP.md](ROADMAP.md) has the detailed priorities and release acceptance criteria. [feature-coverage.json](feature-coverage.json) tracks 64 provisional feature contracts, 49 of them (76.6%) implemented. Partial contracts get zero credit, and this is not a percentage of the AG Grid catalog.
 
 ## Contributing
 
@@ -355,8 +365,11 @@ Bug reports, feature requests and pull requests are welcome. Please [open an iss
 npm install
 npm test
 npm run typecheck
-npm run benchmark
+npm run size
+npm run benchmark:browser -- --quick
 ```
+
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for the full guide.
 
 <details>
 <summary><b>Full validation and release checks</b></summary>

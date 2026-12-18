@@ -29,6 +29,8 @@ for (const version of ['18.3.1', '19.3.1']) {
   // Node's test discovery excludes node_modules. Copy the exact unpacked artifact
   // (not the working tree) into a fixture where the installed React is resolved.
   await cp(path.join(cwd, 'node_modules/@tablio/react'), path.join(cwd, 'artifact'), {recursive: true});
+  // Tests are not published. Run the repository's tests against the packed src/.
+  await cp(path.join(root, 'test'), path.join(cwd, 'artifact/test'), {recursive: true});
   const tests = (await readdir(path.join(cwd, 'artifact/test'))).filter(file => file.endsWith('.test.js') || file === 'react.integration.mjs').map(file => path.join(cwd, 'artifact/test', file));
   const output = run(process.execPath, ['--test', ...tests], cwd, true);
   const testCount = output.match(/(?:#|ℹ) tests (\d+)/)?.[1] ?? 'unknown';

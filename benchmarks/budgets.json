@@ -1,0 +1,8 @@
+{
+  "description": "Performance targets from the 0.4.0 roadmap. These are absolute ceilings with headroom, so they hold on slower CI runners too.",
+  "budgets": [
+    {"label": "Initial 10K-row render < 200 ms", "scenario": "render", "rows": 10000, "metric": "ms", "max": 200},
+    {"label": "Scrolling 100K rows near 60 FPS (>= 55)", "scenario": "scroll", "rows": 100000, "metric": "fps", "min": 55},
+    {"label": "Cell edit commit < 50 ms", "scenario": "edit", "rows": 100000, "metric": "commitMs.p50", "max": 50}
+  ]
+}

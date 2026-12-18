@@ -1,0 +1,56 @@
+name: Bug report
+description: Something in the grid does not work as documented.
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting. A small reproduction gets a bug fixed fastest.
+  - type: input
+    id: version
+    attributes:
+      label: "@tablio/react version"
+      placeholder: 0.4.0
+    validations:
+      required: true
+  - type: dropdown
+    id: react
+    attributes:
+      label: React version
+      options: ['19', '18', Other]
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: Chrome 131 on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include any console errors.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: A StackBlitz or CodeSandbox link, or the smallest code that shows the bug (rows, columns and props).
+      render: tsx
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true

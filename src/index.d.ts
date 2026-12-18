@@ -147,11 +147,17 @@ export interface DataGridProps<T> extends ModelOptions<T> {
   showDensitySelector?: boolean;
   enableFullscreen?: boolean;
   localeText?: Partial<GridLocaleText>;
-  theme?: 'light' | 'dark';
+  /** Tablio Light, Tablio Dark, or `auto` to follow the operating system's color scheme. */
+  theme?: 'light' | 'dark' | 'auto';
   className?: string;
   style?: CSSProperties;
   renderToolbar?: (params: {selectedIds: ReadonlySet<string | number>; rowCount: number; clearFilters: () => void}) => ReactNode;
   initialState?: Partial<Omit<GridState, 'version'>> & {version?: 1 | 2};
+  /**
+   * Per-row height in pixels. Return `undefined` (or a value below 20) to use `rowHeight`.
+   * Keep it fast and memoize the function: it runs once per row whenever rows change.
+   */
+  getRowHeight?: (params: {row: T; rowId: string | number; index: number}) => number | undefined;
   renderDetailPanel?: (params: {row: T; rowId: string | number}) => ReactNode;
   detailRowHeight?: number;
   expandedDetailIds?: ReadonlySet<string | number>;

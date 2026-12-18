@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.0: Performance
+
+0.4.0 includes the 0.3.0 changes below; 0.3.0 was not published on its own.
+
+- Added `getRowHeight({row, rowId, index})` for variable row heights. Return `undefined` to use `rowHeight`. It works with detail panels, pagination, keyboard paging and `scrollToRow`. Grids without it keep the fixed-height path.
+- Sorting is much faster: each value is read once instead of in every comparison, and numeric columns sort on a typed array. 1M rows sort in 0.4 s instead of 3.7 s in Chromium, and 100K rows in 44 ms instead of 162 ms. The order is unchanged (a property test compares it with the old comparator).
+- Added browser benchmarks (`npm run benchmark:browser`): initial render, sorting, filtering, scrolling, cell editing, live updates, wide grids, memory, and main thread vs Web Worker. Results include the hardware and browser they ran on; see [BENCHMARKS.md](BENCHMARKS.md).
+- Added performance budgets (10K-row render < 200 ms, scrolling at about 60 FPS, edit commit < 50 ms) that CI checks on every pull request.
+- Added bundle-size tracking per entry point (`npm run size`) with budgets checked in CI.
+- Added a one-million-row example with variable row heights to the docs, and a Performance page.
+
+## 0.3.0: Developer experience (included in 0.4.0)
+
+- Added `theme="auto"`, which follows the operating system's light or dark setting. `theme` also accepts `light` (Tablio Light, the default) and `dark` (Tablio Dark).
+- Docs: added a playground that builds a grid from toggles and generates the code, plus Next.js and TypeScript installation guides.
+- The npm package now contains only `src`, the README, the changelog and the license: 24 files and 59 KB packed, down from 56 files and 107 KB. Tests, benchmarks and release scripts are no longer published.
+- Better npm metadata: description, keywords and the docs site as the homepage.
+- Added issue and pull request templates, contributing guidelines, a code of conduct, a security policy and a support page.
+- Docs deploy to GitHub Pages from `main`.
+
 ## 0.2.0-beta.2
 
 Documentation only. No changes to the library code or API.

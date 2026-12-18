@@ -5,7 +5,7 @@
   "knownLimitations": [
     "No manual screen-reader test.",
     "No test on a physical touch device.",
-    "No frame-time, memory or update-speed limits.",
+    "Performance budgets are measured in Chromium on one machine; not yet on reference hardware or in Firefox and WebKit.",
     "Formulas are experimental."
   ]
 }

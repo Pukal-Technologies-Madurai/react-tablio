@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   plugins: [react()],
+  // GitHub Pages serves the site from /<repo>/. Routing uses hashes, so only assets need the prefix.
+  base: process.env.DOCS_BASE ?? '/',
   // The linked library has its own dev React. Always use the app's copy.
   resolve: { dedupe: ['react', 'react-dom'] },
   optimizeDeps: { exclude: ['@tablio/react'] },

@@ -57,6 +57,15 @@
   --pg-foreground: #edf2fa; --pg-accent: #8cb9ff; --pg-selection: #283f5b;
   color-scheme: dark;
 }
+/* theme="auto" follows the operating system setting. */
+@media (prefers-color-scheme: dark) {
+  .pg-theme-auto {
+    --pg-background: #18212d; --pg-header: #222f40; --pg-border: #40516a;
+    --pg-foreground: #edf2fa; --pg-accent: #8cb9ff; --pg-selection: #283f5b;
+    color-scheme: dark;
+  }
+  .pg-theme-auto .pg-edit-error {color: #fca5a5;}
+}
 .pg-toolbar {gap: 8px 12px; overflow: visible; white-space: nowrap; flex-wrap: wrap; height: auto; min-height: 48px; padding-block: 8px;}
 .pg-toolbar > input {min-width: 80px; width: 180px; flex: 0 1 180px;}
 .pg-toolbar input, .pg-toolbar select, .pg-toolbar button, .pg-filter-cell input, .pg-filter-cell select,

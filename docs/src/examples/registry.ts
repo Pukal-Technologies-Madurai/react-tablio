@@ -19,6 +19,7 @@ const ExtensionExample = lazy(() => import('./ExtensionExample'));
 const LayoutExample = lazy(() => import('./LayoutExample'));
 const CustomEditorExample = lazy(() => import('./CustomEditorExample'));
 const AsyncValidationExample = lazy(() => import('./AsyncValidationExample'));
+const MillionRowsExample = lazy(() => import('./MillionRowsExample'));
 import controlsSource from './ControlsExample.tsx?raw';
 import historySource from './HistoryExample.tsx?raw';
 import detailsSource from './DetailsExample.tsx?raw';
@@ -38,6 +39,7 @@ import groupingSource from './GroupingExample.tsx?raw';
 import columnsSource from './ColumnsExample.tsx?raw';
 import customSource from './CustomCellsExample.tsx?raw';
 import virtualizationSource from './VirtualizationExample.tsx?raw';
+import millionRowsSource from './MillionRowsExample.tsx?raw';
 import remoteSource from './RemoteExample.tsx?raw';
 import dataSource from './data.ts?raw';
 import sharedColumnsSource from './columns.tsx?raw';
@@ -249,6 +251,17 @@ export const examples: Example[] = [
       { name: 'column.render', type: '({ row, value, rowId }) => ReactNode', description: 'Render custom React content for a data cell.' },
       { name: 'column.format', type: '(value, row?) => ReactNode', description: 'Format a value, for example as a currency.' },
       { name: 'Sparkline', type: '@tablio/react/charts', description: 'Optional bounded SVG sparkline with values, color, dimensions, and label.' },
+    ],
+  },
+  {
+    id: 'million-rows', title: 'One million rows', shortTitle: 'Million rows', category: 'Advanced',
+    description: 'Sort, search and scroll a million client-side rows, with taller rows where a note needs more space.',
+    tags: ['1,000,000 rows', 'Variable row heights', 'getRowHeight'], component: MillionRowsExample, source: millionRowsSource, file: 'MillionRowsExample.tsx',
+    instructions: ['Scroll quickly or use Last row. Only the visible rows are in the page.', 'Click Quantity to sort a million rows, or search for INITECH.', 'Turn off Taller rows for notes to switch back to fixed-height rows.'],
+    props: [
+      { name: 'getRowHeight', type: '({ row, rowId, index }) => number | undefined', description: 'Height for one row in pixels. Return undefined to use rowHeight. Keep the function stable.' },
+      { name: 'rowHeight', type: 'number', description: 'Default row height. Density sets it when omitted.' },
+      { name: 'apiRef.scrollToRow', type: '(index: number) => void', description: 'Scroll to a zero-based displayed row index.' },
     ],
   },
   {

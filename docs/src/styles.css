@@ -56,3 +56,7 @@
   .feature-strip>div>span{display:block}.feature-strip small{margin-top:4px}
   .example-footnote{flex-wrap:wrap}
 }
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.playground-controls{border:1px solid var(--border);border-radius:9px;margin:0 0 16px;min-width:0}
+.playground-controls>label:has(input[type=checkbox]){flex-direction:row;align-items:center;gap:6px;padding-top:20px}
+@media(max-width:760px){.playground-controls>label:has(input[type=checkbox]){padding-top:0}}

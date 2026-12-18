@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Info } from 'lucide-react';
 import CodeBlock from '../components/CodeBlock';
-import { packageName, packageVersion, releaseLabel } from '../version';
+import { distTag, packageName, packageVersion, releaseLabel } from '../version';
 
-const target = releaseLabel === 'stable' ? packageName : `${packageName}@${releaseLabel}`;
+const target = distTag ? `${packageName}@${distTag}` : packageName;
 const minimal = `import { DataGrid, type GridColumn } from '${packageName}';
 import '${packageName}/style.css';
 
@@ -27,6 +27,34 @@ const options = `<DataGrid rows={rows} columns={columns} getRowId={getRowId}
   height={400} ariaLabel="People"
   showToolbar showQuickFilter showColumnFilters
   pagination pageSize={25} />`;
+const nextPage = `'use client';
+// app/people/PeopleGrid.tsx: the grid uses state and effects, so it is a client component.
+import { DataGrid, type GridColumn } from '${packageName}';
+
+export default function PeopleGrid({ rows }: { rows: Person[] }) {
+  return <DataGrid rows={rows} columns={columns}
+    getRowId={getRowId} height={480} ariaLabel="People" />;
+}`;
+const nextLayout = `// app/layout.tsx: import the stylesheet once.
+import '${packageName}/style.css';`;
+const nextServer = `// app/people/page.tsx: a server component can load the data.
+import PeopleGrid from './PeopleGrid';
+
+export default async function Page() {
+  const rows = await fetchPeople();
+  return <PeopleGrid rows={rows} />;
+}`;
+const typed = `import type { GridColumn, GridApi, GridState } from '${packageName}';
+
+// Column ids and row values are checked against your row type.
+const columns: GridColumn<Person>[] = [
+  { id: 'name', header: 'Name', editable: true,
+    validate: value => String(value).length ? null : 'Required' },
+  { id: 'salary', header: 'Salary', editor: 'number',
+    format: value => \`$\${Number(value).toLocaleString()}\` },
+];
+const apiRef = useRef<GridApi | null>(null);
+const saved: GridState | undefined = apiRef.current?.getState();`;
 const editing = `import { DataGrid, useGridHistory, type GridColumn } from '${packageName}';
 
 const columns: GridColumn<Person>[] = [
@@ -55,6 +83,14 @@ export default function GettingStarted() {
     <section className="doc-section" id="features"><h2>Turn on built-in features</h2><p>Click a header to sort; that works by default. Search, filters, and paging are props.</p><CodeBlock code={options} title="People.tsx" /></section>
     <section className="doc-section" id="editing"><h2>Make cells editable</h2><p>The grid proposes each change and your app saves it. <code>useGridHistory</code> handles the rows for you and adds undo and redo. Double-click a cell, or press Enter, to edit.</p><CodeBlock code={editing} title="EditablePeople.tsx" />
       <p>See <Link to="/examples/history">Editing with undo &amp; redo</Link> for a working version.</p></section>
+    <section className="doc-section" id="nextjs"><h2>Next.js</h2><p>The grid works in the App Router and the Pages Router. In the App Router, render it from a client component and pass it data from a server component.</p>
+      <CodeBlock code={nextLayout} title="app/layout.tsx" />
+      <CodeBlock code={nextPage} title="app/people/PeopleGrid.tsx" />
+      <CodeBlock code={nextServer} title="app/people/page.tsx" />
+      <p>The grid renders on the server too. Rows appear in the first HTML response and become interactive after hydration.</p></section>
+    <section className="doc-section" id="typescript"><h2>TypeScript</h2><p>Types ship with the package, so there is nothing extra to install. Type columns with your row type to check ids, editors and callbacks.</p>
+      <CodeBlock code={typed} title="types.ts" />
+      <p>TypeScript 5 or later with <code>"moduleResolution": "bundler"</code> or <code>"nodenext"</code> resolves the subpath entry points such as <code>{packageName}/charts</code>.</p></section>
     <section className="doc-section" id="stable-inputs"><h2>Good to know</h2><ul className="prose-list">
       <li><strong>Keep props stable.</strong> Define columns and callbacks outside the component, or use <code>useMemo</code> and <code>useCallback</code>.</li>
       <li><strong>Update rows immutably.</strong> Pass a new array when data changes.</li>

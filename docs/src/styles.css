@@ -60,3 +60,6 @@
 .playground-controls{border:1px solid var(--border);border-radius:9px;margin:0 0 16px;min-width:0}
 .playground-controls>label:has(input[type=checkbox]){flex-direction:row;align-items:center;gap:6px;padding-top:20px}
 @media(max-width:760px){.playground-controls>label:has(input[type=checkbox]){padding-top:0}}
+.example-card .pg-filter-builder{padding:16px;font-size:.875rem;--pg-accent:#087f6b}
+.demo-feedback pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.playground-controls input[type=color]{width:52px;height:32px;padding:2px}

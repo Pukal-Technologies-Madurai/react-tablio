@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { BookOpen, Code2, ExternalLink, Github, Grid2X2, Layers3, Menu, Search, X, ChevronRight, Terminal, SlidersHorizontal, Gauge } from 'lucide-react';
+import { BookOpen, Code2, ExternalLink, Github, Grid2X2, Layers3, Menu, Search, X, ChevronRight, Terminal, SlidersHorizontal, Gauge, Palette } from 'lucide-react';
 import Overview from './pages/Overview';
 import GettingStarted from './pages/GettingStarted';
 import ApiReference from './pages/ApiReference';
@@ -8,6 +8,7 @@ import ExamplePage from './pages/ExamplePage';
 import NotFound from './pages/NotFound';
 import FeatureCoverage from './pages/FeatureCoverage';
 import Playground from './pages/Playground';
+import ThemeBuilder from './pages/ThemeBuilder';
 import Performance from './pages/Performance';
 import { examples } from './examples/registry';
 import { packageVersion, releaseLabel } from './version';
@@ -17,6 +18,7 @@ const pages = [
   { to: '/', title: 'Overview', group: 'Getting started', icon: BookOpen },
   { to: '/getting-started', title: 'Installation & usage', group: 'Getting started', icon: Terminal },
   { to: '/playground', title: 'Playground', group: 'Getting started', icon: SlidersHorizontal },
+  { to: '/themes', title: 'Theme builder', group: 'Getting started', icon: Palette },
   ...examples.map(example => ({ to: `/examples/${example.id}`, title: example.shortTitle, group: 'Examples', icon: Grid2X2 })),
   { to: '/api', title: 'API reference', group: 'Reference', icon: Code2 },
   { to: '/features', title: 'Feature coverage', group: 'Reference', icon: Layers3 },
@@ -75,7 +77,7 @@ export default function App() {
       <nav aria-label="Documentation navigation">{['Getting started', 'Examples', 'Reference'].map(group => <div className="nav-group" key={group}><h2>{group}{group === 'Examples' && <span>{examples.length}</span>}</h2>{pages.filter(page => page.group === group).map(page => <NavLink key={page.to} to={page.to} end={page.to === '/'} onClick={() => setMenuOpen(false)}><page.icon size={16} /><span>{page.title}</span></NavLink>)}</div>)}</nav>
       <a className="sidebar-bottom" href={repo} target="_blank" rel="noreferrer"><Github size={18} /><span>Built in the open<small>Explore the source on GitHub</small></span><ExternalLink size={14} /></a>
     </aside>
-    <div className="workspace"><main ref={main} id="main" tabIndex={-1}><Routes><Route path="/" element={<Overview />} /><Route path="/getting-started" element={<GettingStarted />} /><Route path="/api" element={<ApiReference />} /><Route path="/features" element={<FeatureCoverage />} /><Route path="/playground" element={<Playground />} /><Route path="/performance" element={<Performance />} /><Route path="/examples/:id" element={<ExamplePage />} /><Route path="*" element={<NotFound />} /></Routes>
+    <div className="workspace"><main ref={main} id="main" tabIndex={-1}><Routes><Route path="/" element={<Overview />} /><Route path="/getting-started" element={<GettingStarted />} /><Route path="/api" element={<ApiReference />} /><Route path="/features" element={<FeatureCoverage />} /><Route path="/playground" element={<Playground />} /><Route path="/themes" element={<ThemeBuilder />} /><Route path="/performance" element={<Performance />} /><Route path="/examples/:id" element={<ExamplePage />} /><Route path="*" element={<NotFound />} /></Routes>
       <footer className="footer"><span><Grid2X2 size={15} />React Tablio<span className="footer-separator">/</span>Built for the details.</span><span>React data grid · MIT</span></footer>
     </main></div>
     <dialog className="search-dialog" ref={searchDialog} onCancel={() => setSearchOpen(false)} onClose={() => { setSearchOpen(false); searchTrigger.current?.focus(); }} onClick={event => { if (event.target === event.currentTarget) setSearchOpen(false); }} aria-label="Search documentation">

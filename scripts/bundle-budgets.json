@@ -6,5 +6,10 @@
   "@tablio/react/datasource": 3072,
   "@tablio/react/worker": 2048,
   "@tablio/react/formulas": 4096,
+  "@tablio/react/excel": 8192,
+  "@tablio/react/print": 2560,
+  "@tablio/react/filters": 4096,
+  "@tablio/react/formatting": 4096,
+  "@tablio/react/themes": 1536,
   "@tablio/react/style.css": 3072
 }

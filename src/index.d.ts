@@ -16,6 +16,8 @@ export interface GridColumn<T> extends Column<T> {
   filterType?: 'text' | 'number' | 'date' | 'select';
   filterOptions?: readonly GridOption[];
   resizable?: boolean;
+  /** Number format used by `/excel`, such as `#,##0.00`. */
+  excelFormat?: string;
   minWidth?: number;
   maxWidth?: number;
   hidden?: boolean;
@@ -45,6 +47,7 @@ export interface GridColumnState extends ColumnState {order?: number}
 export interface CellPosition {row: number; col: number}
 export interface CellRange {anchor: CellPosition; focus: CellPosition}
 export interface CellEdit<T> {id: string | number; row: T; columnId: string; value: unknown}
+export type GridTheme = 'light' | 'dark' | 'auto' | 'minimal' | 'enterprise' | 'spreadsheet' | (string & {});
 export type GridDensity = 'compact' | 'comfortable' | 'spacious';
 export interface GridState {
   version: 2;
@@ -74,14 +77,23 @@ export interface GridLocaleText {
   exitFullscreen: string; actions: string; rowNumber: string; expand: string; collapse: string;
   autoSize: string; resetColumns: string; validating: string;
   expandRow: string; collapseRow: string;
+  moveRow: string; moveRowSorted: string; rowMoved: string;
 }
 export const defaultLocale: Readonly<GridLocaleText>;
 export interface GridCellEvent<T> {row: T; rowId: string | number; columnId: string; value: unknown; event: MouseEvent; rowPinned?: RowPinnedSection}
+/** Styling for one cell. Use `backgroundColor`, not the `background` shorthand. Size and position cannot be changed. */
+export interface CellFormat {style?: CSSProperties; className?: string; /** Tooltip. Do not rely on color alone. */ title?: string}
+export interface CellFormatParams<T> {row: T; columnId: string; value: any; rowId?: string | number; rowPinned?: RowPinnedSection}
+export type GetCellFormat<T> = (cell: CellFormatParams<T>) => CellFormat | null | undefined;
+export interface RowMove {id: string | number; targetId: string | number; position: 'before' | 'after'}
+export interface RowReorder<T> extends RowMove {row: T; targetRow: T}
 export interface GridApi {
   scrollToRow(index: number): void;
   getDisplayedRowCount(): number;
   getColumnState(): readonly GridColumnState[];
   setColumnState(state: GridColumnState[]): void;
+  /** Filtered and sorted rows with the visible columns in display order, for `/excel` and `/print`. */
+  getExportData<T = any>(options?: {selectedOnly?: boolean}): {rows: readonly T[]; columns: GridColumn<T>[]};
   exportCsv(options?: {protectFormulas?: boolean; selectedOnly?: boolean}): string;
   copySelection(): Promise<boolean>;
   autoSizeColumns(ids?: string[], sampleSize?: number): void;
@@ -147,8 +159,8 @@ export interface DataGridProps<T> extends ModelOptions<T> {
   showDensitySelector?: boolean;
   enableFullscreen?: boolean;
   localeText?: Partial<GridLocaleText>;
-  /** Tablio Light, Tablio Dark, or `auto` to follow the operating system's color scheme. */
-  theme?: 'light' | 'dark' | 'auto';
+  /** A built-in theme, `auto` to follow the operating system, or the name of a theme from `/themes`. */
+  theme?: GridTheme;
   className?: string;
   style?: CSSProperties;
   renderToolbar?: (params: {selectedIds: ReadonlySet<string | number>; rowCount: number; clearFilters: () => void}) => ReactNode;
@@ -169,6 +181,12 @@ export interface DataGridProps<T> extends ModelOptions<T> {
   columnGroups?: readonly GridColumnGroup[];
   openColumnGroupIds?: ReadonlySet<string>;
   onOpenColumnGroupIdsChange?: (ids: Set<string>) => void;
+  /** Called for every rendered cell, so keep it fast. `/formatting` builds one from rules. */
+  getCellFormat?: GetCellFormat<T>;
+  /** Drag the corner of the cell range to copy or continue its values. Needs `cellSelection` and `onPasteCells`. */
+  enableFillHandle?: boolean;
+  /** Adds row drag handles. Apply the move to your rows, for example with `moveRow`. */
+  onRowReorder?: (move: RowReorder<T>) => void;
 }
 export function DataGrid<T>(props: DataGridProps<T>): ReactElement;
 export interface RemoteDataGridProps<T> extends Omit<DataGridProps<T>, 'rows' | 'manual' | 'virtualRowCount' | 'getRowAt' | 'onViewportChange'> {
@@ -189,6 +207,25 @@ export function useGridHistory<T>(initialRows: readonly T[], options: {
 }): {
   rows: readonly T[]; onCellEdit: (change: CellEdit<T>) => void; onPasteCells: (changes: CellEdit<T>[]) => void;
   undo: () => void; redo: () => void; reset: (rows: readonly T[]) => void;
+  onRowReorder: (move: RowMove) => void;
   transaction: (change: {add?: T[]; update?: T[]; remove?: (string | number)[]}) => void;
   canUndo: boolean; canRedo: boolean;
 };
+
+export interface BatchChange<T> extends CellEdit<T> {previousValue: unknown}
+/** Collects edits as drafts until `save`. `onSave` must store the changes and update `rows`. */
+export function useBatchEditing<T>(rows: readonly T[], options: {
+  getRowId: (row: T) => string | number; columns: readonly GridColumn<T>[];
+  onSave: (changes: BatchChange<T>[]) => void | Promise<unknown>;
+}): {
+  /** `rows` with the drafts applied. */
+  rows: readonly T[]; changes: BatchChange<T>[]; hasChanges: boolean; saving: boolean; error: unknown;
+  onCellEdit: (change: CellEdit<T>) => void; onPasteCells: (changes: CellEdit<T>[]) => void;
+  /** Resolves to false when `onSave` fails; the drafts are kept. */
+  save: () => Promise<boolean>;
+  discard: () => void; revertCell: (id: string | number, columnId: string) => void;
+  /** Marks unsaved cells. */
+  getCellFormat: GetCellFormat<T>;
+};
+/** Returns a new array with one row placed before or after another. */
+export function moveRow<T>(rows: readonly T[], getRowId: (row: T) => string | number, move: RowMove): readonly T[];

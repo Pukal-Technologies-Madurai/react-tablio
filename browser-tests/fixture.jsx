@@ -2,6 +2,10 @@ import React, {useMemo, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createPortal} from 'react-dom';
 import {DataGrid, useGridHistory} from '../src/index.js';
+import {FilterBuilder} from '../src/filters.js';
+import {createConditionalFormat} from '../src/formatting.js';
+import {toXlsx, readXlsx} from '../src/excel.js';
+import {printRows} from '../src/print.js';
 import '../src/style.css';
 
 const rows = Array.from({length: 120}, (_, id) => ({id: id + 1, name: `Person ${String(id + 1).padStart(3, '0')}`, team: id % 2 ? 'Engineering' : 'Design', amount: (id + 1) * 10}));
@@ -55,6 +59,31 @@ function MenuGrid() {
     showToolbar showQuickFilter showColumnFilters onCellEdit={history.onCellEdit} />;
 }
 
+const orderRows = Array.from({length: 200}, (_, index) => ({id: index + 1, name: `Order ${index + 1}`, qty: (index + 1) * 10, state: index % 2 ? 'Paid' : 'Open'}));
+const orderColumns = [
+  {id: 'name', header: 'Order', width: 200, editable: true, pinned: 'left'},
+  {id: 'qty', header: 'Quantity', width: 160, editable: true, editor: 'number', filterType: 'number'},
+  {id: 'state', header: 'State', width: 160, filterType: 'select', filterOptions: ['Open', 'Paid']},
+];
+const orderFormat = createConditionalFormat([{type: 'scale', columnId: 'qty', colors: ['#ffffff', '#1f7a4d']}], orderColumns, orderRows);
+function BusinessGrid() {
+  const history = useGridHistory(orderRows, {getRowId, columns: orderColumns});
+  const [theme, setTheme] = useState('light'), [filter, setFilter] = useState(null), [result, setResult] = useState('');
+  const checkExcel = async () => {
+    const sheet = await readXlsx(new Blob([await toXlsx(history.rows, orderColumns)]));
+    setResult(`Excel ${sheet.rows.length} rows, last ${sheet.rows.at(-1).join(' ')}`);
+  };
+  return <>
+    <label>Grid theme <select value={theme} onChange={event => setTheme(event.target.value)}>{['light', 'dark', 'minimal', 'enterprise', 'spreadsheet'].map(name => <option key={name}>{name}</option>)}</select></label>
+    <button onClick={checkExcel}>Check Excel</button>
+    <button onClick={() => printRows(history.rows, orderColumns, {title: 'Orders'}).then(() => setResult('Printed'))}>Print</button>
+    <FilterBuilder columns={orderColumns} value={filter} onChange={setFilter} theme={theme === 'dark' ? 'dark' : 'light'} />
+    <DataGrid rows={history.rows} columns={orderColumns} getRowId={getRowId} height={400} ariaLabel="Orders grid" theme={theme} filterExpression={filter} showToolbar
+      enableRowSelection cellSelection enableFillHandle onCellEdit={history.onCellEdit} onPasteCells={history.onPasteCells} onRowReorder={history.onRowReorder} getCellFormat={orderFormat} />
+    <output>{result}</output>
+  </>;
+}
+
 function App() {
   const history = useGridHistory(rows, {getRowId, columns});
   const api = useRef(null);
@@ -66,7 +95,7 @@ function App() {
   const largeRows = useMemo(() => mode === 'scale' ? Array.from({length: 100000}, (_, id) => ({id: id + 1, name: `Record ${id + 1}`, team: 'Engineering', amount: 100000 - id})) : [], [mode]);
   return <main><h1>React Tablio release validation</h1>
     <nav aria-label="Fixture controls">
-      <label>Example <select value={mode} onChange={event => {setMode(event.target.value); setQuery('');}}><option value="controls">Controls</option><option value="details">Details</option><option value="scale">100k rows</option><option value="layout">Layout</option><option value="menu">Menu</option></select></label>
+      <label>Example <select value={mode} onChange={event => {setMode(event.target.value); setQuery('');}}><option value="controls">Controls</option><option value="details">Details</option><option value="scale">100k rows</option><option value="layout">Layout</option><option value="menu">Menu</option><option value="business">Business</option></select></label>
       <button onClick={history.undo} disabled={!history.canUndo}>Undo</button><button onClick={history.redo} disabled={!history.canRedo}>Redo</button>
       <button onClick={() => setSnapshot(JSON.parse(JSON.stringify(api.current.getState())))}>Save view</button>
       <button disabled={!snapshot} onClick={() => api.current.restoreState(snapshot)}>Restore view</button>
@@ -74,7 +103,7 @@ function App() {
       <button onClick={() => api.current.autoSizeColumns()}>Auto size</button>
       <button onClick={() => api.current.scrollToRow(99999)}>Last record</button>
     </nav>
-    {mode === 'layout' ? <LayoutGrid theme={theme} /> : mode === 'menu' ? <MenuGrid /> : <DataGrid key={mode} rows={mode === 'scale' ? largeRows : history.rows} columns={columns} getRowId={getRowId}
+    {mode === 'layout' ? <LayoutGrid theme={theme} /> : mode === 'menu' ? <MenuGrid /> : mode === 'business' ? <BusinessGrid /> : <DataGrid key={mode} rows={mode === 'scale' ? largeRows : history.rows} columns={columns} getRowId={getRowId}
       apiRef={api} height={580} ariaLabel="Release grid" showToolbar showQuickFilter query={query} onQueryChange={setQuery}
       showColumnFilters={mode !== 'scale'} enableRowSelection showDensitySelector enableFullscreen theme={theme}
       pagination={mode !== 'scale'} pageSizeOptions={mode !== 'scale' ? [5, 10, 25] : undefined} initialState={{pageSize: 5}}

@@ -25,6 +25,11 @@ export default function ApiReference() {
       { name: 'Sparkline / Chart', type: '@tablio/react/charts', description: 'Opt-in SVG sparklines and single-series chart primitives.' },
       { name: 'createBlockDatasource', type: '@tablio/react/datasource', description: 'Bounded block cache with cancellation, concurrency limits, and retry support.' },
       { name: 'createGridWorker', type: '@tablio/react/worker', description: 'Optional worker processing for structured-cloneable data.' },
+      { name: 'toXlsx / readXlsx', type: '@tablio/react/excel', description: 'Excel export and import without a spreadsheet library.' },
+      { name: 'printRows', type: '@tablio/react/print', description: 'Print layout with every row; the print dialog can save a PDF.' },
+      { name: 'FilterBuilder', type: '@tablio/react/filters', description: 'Visual editor for filter expressions.' },
+      { name: 'createConditionalFormat', type: '@tablio/react/formatting', description: 'Rules and color scales for getCellFormat.' },
+      { name: 'createThemeCss / themeVariables', type: '@tablio/react/themes', description: 'Custom themes as a stylesheet or a style prop.' },
       { name: 'createFormulaEvaluator', type: '@tablio/react/formulas', description: 'Validated numeric formulas with references and arithmetic.' },
     ]} /></section>
     <section className="doc-section" id="props"><h2>Props & options used in the examples</h2><PropsTable rows={rows} /></section>
@@ -35,10 +40,12 @@ export default function ApiReference() {
       { name: 'Select a row', type: 'Space', description: 'Toggle the focused row when selection is enabled.' },
       { name: 'Edit a cell', type: 'Enter / F2', description: 'Begin editing an editable cell. Enter commits; Escape cancels.' },
       { name: 'Copy / paste', type: 'Ctrl or Cmd + C / V', description: 'Uses cell selection and the clipboard. Paste requires an application callback.' },
+      { name: 'Fill down / right', type: 'Ctrl or Cmd + D / R', description: 'Copies the first row or column of the range when the fill handle is enabled.' },
+      { name: 'Move a row', type: 'Alt + Up / Down', description: 'When onRowReorder is set and the grid is not sorted, grouped or a tree.' },
       { name: 'Open or close a tree or group row', type: 'Right / Left', description: 'In the first column. Left on a closed row moves to its parent.' },
       { name: 'Move between headers', type: 'Left / Right / Home / End', description: 'The header is one Tab stop. Down moves into the rows.' },
       { name: 'Resize a column', type: 'Shift + Left / Right', description: 'Changes the width of the focused header’s column by 10 pixels.' },
     ]} /></section>
-    <section className="doc-section" id="boundaries"><h2>Current boundaries</h2><ul className="prose-list"><li>Remote sorting and filtering belong to your backend. Remote grids do not support client pagination or client grouping.</li><li>Rows have a fixed height. Avoid pinning more columns than the viewport can display.</li><li>CSV is supported; Excel and PDF export are not included.</li><li>Charts are single-series primitives. Formula support is numeric, not Excel formula compatibility.</li><li>The package is a beta. It has not been tested with screen readers or on physical touch devices.</li></ul></section>
+    <section className="doc-section" id="boundaries"><h2>Current boundaries</h2><ul className="prose-list"><li>Remote sorting and filtering belong to your backend. Remote grids do not support client pagination or client grouping.</li><li>Rows have a fixed height. Avoid pinning more columns than the viewport can display.</li><li>Excel files hold values, column widths and number formats, not grid colors, groups or formulas. PDFs come from the browser's print dialog.</li><li>Charts are single-series primitives. Formula support is numeric, not Excel formula compatibility.</li><li>The package is a beta. It has not been tested with screen readers or on physical touch devices.</li></ul></section>
   </article>;
 }

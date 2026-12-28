@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@tablio/react"><img src="https://img.shields.io/npm/v/@tablio/react/beta?label=npm%40beta&color=087f6b" alt="npm version"></a>
+  <a href="https://www.npmjs.com/package/@tablio/react"><img src="https://img.shields.io/npm/v/@tablio/react?label=npm&color=087f6b" alt="npm version"></a>
   <a href="https://www.npmjs.com/package/@tablio/react"><img src="https://img.shields.io/npm/dm/@tablio/react?color=087f6b" alt="npm downloads"></a>
   <a href="https://github.com/Pukal-Technologies-Madurai/react-tablio/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/Pukal-Technologies-Madurai/react-tablio/validate.yml?branch=main&label=CI" alt="CI status"></a>
   <a href="https://bundlephobia.com/package/@tablio/react"><img src="https://img.shields.io/bundlephobia/minzip/@tablio/react?label=minzipped" alt="Bundle size"></a>
@@ -72,7 +72,7 @@ That's a sortable, virtualized grid. Add `showToolbar`, `pagination`, `editable`
 | | |
 |---|---|
 | **Virtualization** | Row virtualization with overscan, horizontal column culling, and compressed scrolling for very large logical datasets. 100,000 rows are tested in Chromium, Firefox and WebKit. |
-| **Sorting & filtering** | Multi-column sort, quick search, built-in text/number/date/select filters, and typed AND/OR/NOT filter expressions. |
+| **Sorting & filtering** | Multi-column sort, quick search, built-in text/number/date/select filters, and typed AND/OR/NOT filter expressions with an optional visual builder. |
 | **Editing** | Text, number, date, select and checkbox editors with `parse`, `validate` and `validateAsync`. Rectangular cell selection, copy, atomic paste and undo/redo. |
 | **Grouping, trees & pivots** | Multi-level row grouping with aggregations, tree data, and a `PivotGrid` component. |
 | **Columns** | Resizing (mouse, touch and keyboard), drag reorder, pinning, hiding, nested header groups and pinned top/bottom rows. |
@@ -80,7 +80,10 @@ That's a sortable, virtualized grid. Add `showToolbar`, `pagination`, `editable`
 | **Web Workers** | Run sorting, filtering and aggregation off the main thread. |
 | **Charts** | Opt-in SVG sparklines and line, bar, scatter and pie charts. |
 | **Formulas** | Experimental numeric calculated columns (`[price] * [quantity]`). |
-| **Theming & i18n** | Light and dark themes, density presets, full-viewport mode and overridable interface strings. |
+| **Theming & i18n** | Light, dark, minimal, enterprise and spreadsheet themes, custom themes, density presets, full-viewport mode and overridable interface strings. |
+| **Excel, print & PDF** | Typed .xlsx export and validated import without a spreadsheet library, and a print layout that browsers can save as PDF. |
+| **Batch editing & fill** | Draft edits saved together, a fill handle that continues series, and row dragging with keyboard support. |
+| **Conditional formatting** | Rules, whole-row styles and color scales. |
 | **Export & state** | CSV export with formula-injection protection, and saved/restored view state. |
 | **Accessibility** | ARIA grid roles and full keyboard navigation, scanned with axe in CI. |
 
@@ -88,7 +91,7 @@ Everything ships as native ESM with TypeScript declarations. The headless data e
 
 | Entry point | Contents |
 |---|---|
-| `@tablio/react` | `DataGrid`, `RemoteDataGrid`, `PivotGrid`, `useGridHistory` |
+| `@tablio/react` | `DataGrid`, `RemoteDataGrid`, `PivotGrid`, `useGridHistory`, `useBatchEditing` |
 | `@tablio/react/style.css` | Grid styles and themes |
 | `@tablio/react/models` | Headless filtering, grouping, pivoting, trees, pagination and history |
 | `@tablio/react/core` | Core helpers including CSV export |
@@ -96,10 +99,15 @@ Everything ships as native ESM with TypeScript declarations. The headless data e
 | `@tablio/react/worker` | `createGridWorker` |
 | `@tablio/react/charts` | `Sparkline`, `Chart`, `aggregateChartData` |
 | `@tablio/react/formulas` | `createFormulaEvaluator` |
+| `@tablio/react/excel` | `downloadXlsx`, `toXlsx`, `readXlsx`, `rowsFromSheet` |
+| `@tablio/react/print` | `printRows`, `toPrintHtml` |
+| `@tablio/react/filters` | `FilterBuilder` |
+| `@tablio/react/formatting` | `createConditionalFormat`, `combineFormats` |
+| `@tablio/react/themes` | `createThemeCss`, `themeVariables` |
 
 ## Interactive examples
 
-The [documentation site](docs/) has live examples, each with its source code: the basic grid, filtering, selection, editing, async validation, custom cells and editors, grouping, columns, layout, details, state, history, remote loading, virtualization, models, workers, charts and extensions.
+The [documentation site](docs/) has live examples, each with its source code: the basic grid, filtering, selection, editing, async validation, custom cells and editors, grouping, columns, layout, details, state, history, remote loading, virtualization, models, workers, charts, Excel and print, the filter builder, batch editing, conditional formatting, fill and row dragging, and extensions. It also has a theme builder.
 
 To run it locally:
 
@@ -109,7 +117,7 @@ npm ci
 npm run dev
 ```
 
-There are also typed examples in [examples/](examples/): [basic.tsx](examples/basic.tsx), [advanced.tsx](examples/advanced.tsx) and [remote.tsx](examples/remote.tsx).
+There are also typed examples in [examples/](examples/): [basic.tsx](examples/basic.tsx), [business.tsx](examples/business.tsx), [advanced.tsx](examples/advanced.tsx) and [remote.tsx](examples/remote.tsx).
 
 ## Guides
 
@@ -281,11 +289,75 @@ The numeric language supports literals/scientific notation, references, arithmet
 </details>
 
 <details>
-<summary><b>Charts and export</b></summary>
+<summary><b>Excel, print and PDF</b></summary>
+
+```tsx
+import {downloadXlsx, readXlsx, rowsFromSheet} from '@tablio/react/excel';
+import {printRows} from '@tablio/react/print';
+
+// Filtered, sorted rows and the visible columns, in display order.
+const {rows, columns} = apiRef.current.getExportData();
+await downloadXlsx('orders', rows, columns, {sheetName: 'Orders'});
+await printRows(rows, columns, {title: 'Orders', orientation: 'landscape'});
+
+const sheet = await readXlsx(file);
+const {rows: imported, errors, missingColumns} = rowsFromSheet(sheet.rows, columns, {
+  createRow: record => ({...record, id: crypto.randomUUID()}),
+});
+```
+
+Export writes raw values with types, column widths and `excelFormat`, not grid colors, groups or formulas. Import uses each column's `parse` and `validate`; rows with problems are listed in `errors` instead of `rows`. Files are limited by unpacked size and cell count. Old .xls files and password-protected files are not supported.
+
+PDFs are made by the browser: choose "Save as PDF" in the print dialog. This keeps every script and font working without a PDF library, but it cannot create a PDF without the dialog.
+
+</details>
+
+<details>
+<summary><b>Batch editing, fill handle and row dragging</b></summary>
+
+```tsx
+const batch = useBatchEditing(rows, {getRowId, columns, onSave: async changes => {
+  await api.save(changes);  // Reject to keep the drafts.
+  setRows(applyToRows(changes));
+}});
+
+<DataGrid rows={batch.rows} columns={columns} getRowId={getRowId}
+  cellSelection enableFillHandle
+  onCellEdit={batch.onCellEdit} onPasteCells={batch.onPasteCells} getCellFormat={batch.getCellFormat}
+  onRowReorder={move => setRows(rows => moveRow(rows, getRowId, move))} />
+<button disabled={!batch.hasChanges} onClick={batch.save}>Save {batch.changes.length}</button>
+```
+
+A fill goes through the same validation as a paste and commits all cells or none. Row dragging is unavailable while the grid is sorted, grouped, a tree or remote, because there the visible order is not your row order.
+
+</details>
+
+<details>
+<summary><b>Filter builder, conditional formatting and themes</b></summary>
+
+```tsx
+import {FilterBuilder} from '@tablio/react/filters';
+import {createConditionalFormat} from '@tablio/react/formatting';
+
+const getCellFormat = createConditionalFormat([
+  {columnId: 'status', when: value => value === 'Late', style: {color: '#8c1d18'}},
+  {type: 'scale', columnId: 'amount', colors: ['#ffffff', '#8fd3b0'], min: 0, max: 1000},
+], columns);
+
+<FilterBuilder columns={columns} value={filter} onChange={setFilter} />
+<DataGrid {...props} filterExpression={filter} getCellFormat={getCellFormat} theme="enterprise" />
+```
+
+Use `backgroundColor` rather than `background` in cell styles. For your own theme, use the theme builder on the docs site or `createThemeCss('brand', {accent: '#7a3ff2'})` with `theme="brand"`.
+
+</details>
+
+<details>
+<summary><b>Charts and CSV export</b></summary>
 
 `@tablio/react/charts` exports bounded sparklines, single-series line/bar/scatter/pie `Chart` primitives and `aggregateChartData`. Charts support native SVG titles, labels and optional keyboard-accessible datum callbacks. Sampling preserves gaps/extrema, but it still scans and allocates from its input. Pie charts reject negative values and category counts above their bound rather than silently altering proportions.
 
-The `/core` module includes CSV export with formula protection on by default. Integrated chart authoring, zoom, legends, multiple series, Excel/PDF export and rich clipboard formats are not included.
+The `/core` module includes CSV export with formula protection on by default. Integrated chart authoring, zoom, legends, multiple series and rich clipboard formats are not included.
 
 </details>
 
@@ -303,7 +375,7 @@ Measured in headless Chromium on an AMD Ryzen 7 7435HS laptop, median of 5 runs.
 
 - 1,000 columns mount in 44 ms and scroll horizontally at 60 FPS (column virtualization).
 - 10,000 live row updates per second keep 60 FPS.
-- The main entry point is **19.7 KB gzip** (`npm run size`).
+- The main entry point is **23.1 KB gzip** (`npm run size`).
 - CI fails a pull request that misses a budget: 10K-row render < 200 ms, scrolling ≥ 55 FPS, edit commit < 50 ms.
 
 Numbers on your hardware will differ. Run `npm run benchmark:browser` to measure them. No comparisons with other grids are published yet.
@@ -342,7 +414,8 @@ Tablio is pre-1.0, and the API can still change before 1.0.
 - **Touch:** opening rows, column moving and column resizing are tested with emulated touch in Chromium only, not on a real phone or tablet.
 - **Performance:** budgets for render time, scrolling and edit latency are checked in CI, but only in Chromium. Results are from one machine; see [BENCHMARKS.md](BENCHMARKS.md).
 - **Formulas:** experimental. They are numeric only and are not Excel formulas.
-- **Not included yet:** Excel/PDF export, rich clipboard formats, remote grouping/pivoting, live push updates and server-side selection.
+- **Excel and PDF:** exports hold values and number formats, not grid colors, groups or formulas. PDFs are made through the browser's print dialog.
+- **Not included yet:** rich clipboard formats, remote grouping/pivoting, live push updates and server-side selection.
 
 Saved views from 0.2.0-alpha.1 are upgraded when restored. React Tablio is original code. It is not an AG Grid fork or a drop-in API replacement.
 
@@ -352,10 +425,10 @@ Tablio is heading for a stable 1.0. Upcoming releases focus on:
 
 - **0.3.0 — Developer experience:** this README, a deployed documentation site, a live playground, `theme="auto"` and community guidelines.
 - **0.4.0 — Performance:** published, reproducible browser and memory benchmarks, bundle-size tracking, faster sorting and variable row heights.
-- **0.5.0 — Business features:** Excel import/export, PDF export, an advanced filter builder and batch editing.
+- **0.5.0 — Business features:** Excel import/export, printing and PDF, a filter builder, batch editing, conditional formatting, a fill handle, row dragging and a theme builder.
 - **0.6.0 and later:** headless hooks, plugins, server-side grouping and pivoting, and accessibility acceptance testing.
 
-[ROADMAP.md](ROADMAP.md) has the detailed priorities and release acceptance criteria. [feature-coverage.json](feature-coverage.json) tracks 64 provisional feature contracts, 49 of them (76.6%) implemented. Partial contracts get zero credit, and this is not a percentage of the AG Grid catalog.
+[ROADMAP.md](ROADMAP.md) has the detailed priorities and release acceptance criteria. [feature-coverage.json](feature-coverage.json) tracks 64 provisional feature contracts, 52 of them (81.3%) implemented. Partial contracts get zero credit, and this is not a percentage of the AG Grid catalog.
 
 ## Contributing
 

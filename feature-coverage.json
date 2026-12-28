@@ -45,7 +45,7 @@
     {"id":"workers","name":"Optional worker sort/filter processing with cancellation","status":"implemented","evidence":"test/worker.test.js","limits":"Structured cloning can cost more than direct processing."},
     {"id":"charts","name":"Opt-in sparklines and single-series SVG chart primitives","status":"implemented","evidence":"test/charts.test.js"},
     {"id":"csv","name":"CSV export, quoting, selected rows and formula protection","status":"implemented","evidence":"test/release-features.test.js"},
-    {"id":"appearance","name":"Light/dark CSS-variable themes and density presets","status":"implemented","evidence":"test/row-heights.test.js","limits":"Light, dark and auto (prefers-color-scheme). No theme builder yet."},
+    {"id":"appearance","name":"Light/dark CSS-variable themes and density presets","status":"implemented","evidence":"test/business-modules.test.js","limits":"Six built-in theme options, custom themes from CSS variables and a theme builder in the docs."},
     {"id":"fullscreen","name":"Full-viewport grid mode with Escape exit","status":"implemented","evidence":"browser-tests/grid.spec.mjs"},
     {"id":"localization","name":"Override built-in interface strings","status":"implemented","evidence":"test/release-features.test.js","limits":"No bundled translation catalog or RTL layout."},
     {"id":"state","name":"View-state capture and validated restore","status":"implemented","evidence":"test/release-features.test.js","limits":"Excludes executable callbacks, data, scroll position and cell ranges."},
@@ -64,16 +64,16 @@
     {"id":"variable-heights","name":"Arbitrary measured variable-height data rows","status":"implemented","evidence":"test/row-heights.test.js","limits":"Heights come from getRowHeight; rows are not auto-measured from their content."},
     {"id":"spanning","name":"Row and column spanning","status":"missing"},
     {"id":"multi-ranges","name":"Multiple disjoint cell ranges","status":"missing"},
-    {"id":"fill-handle","name":"Spreadsheet fill handle","status":"missing"},
-    {"id":"row-editing","name":"Full-row and staged batch editing UI","status":"missing"},
+    {"id":"fill-handle","name":"Spreadsheet fill handle","status":"implemented","evidence":"browser-tests/business.spec.mjs","limits":"Copies values or continues evenly spaced numbers and ISO dates. No custom lists."},
+    {"id":"row-editing","name":"Full-row and staged batch editing UI","status":"partial","limits":"Staged batch editing with save and discard is implemented. No editor that opens a whole row at once."},
     {"id":"async-validation","name":"Asynchronous editor validation lifecycle","status":"implemented","evidence":"test/layout-features.test.js"},
     {"id":"server-group-pivot","name":"Server-side grouping, tree and pivot protocol","status":"missing"},
     {"id":"push-viewport","name":"Live server viewport push/update model","status":"missing"},
     {"id":"remote-details","name":"Remote nested-grid master-detail lifecycle","status":"missing"},
-    {"id":"excel","name":"Styled Excel import/export","status":"missing"},
-    {"id":"pdf","name":"PDF export and print layout","status":"missing"},
+    {"id":"excel","name":"Styled Excel import/export","status":"partial","limits":"Typed .xlsx export and validated import. No export of cell colors, groups, formulas or several sheets."},
+    {"id":"pdf","name":"PDF export and print layout","status":"implemented","evidence":"browser-tests/business.spec.mjs","limits":"Print layout with every row. PDFs are saved from the browser's print dialog; there is no direct PDF file API."},
     {"id":"chart-authoring","name":"Integrated multi-series chart authoring and range selection","status":"missing"},
     {"id":"rtl","name":"Right-to-left layout and keyboard semantics","status":"missing"},
-    {"id":"row-drag","name":"Row drag ordering and managed movement","status":"missing"}
+    {"id":"row-drag","name":"Row drag ordering and managed movement","status":"implemented","evidence":"browser-tests/business.spec.mjs","limits":"Within one grid, in unsorted and ungrouped client data. No dragging between grids or into trees."}
   ]
 }

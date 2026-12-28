@@ -14,6 +14,8 @@ const routes = [
   ['remote', 'Remote data loading'],
   ['layout', 'Column groups & pinned rows'], ['async-validation', 'Asynchronous validation'],
   ['custom-editors', 'Custom editors & labelled options'],
+  ['excel-print', 'Excel, print & PDF'], ['filter-builder', 'Filter builder'], ['batch-editing', 'Batch editing'],
+  ['conditional-formatting', 'Conditional formatting'], ['fill-reorder', 'Fill handle & row dragging'],
 ];
 
 test('home renders the package and source tabs', async ({ page }, testInfo) => {

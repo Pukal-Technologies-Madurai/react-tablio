@@ -18,6 +18,7 @@ const demonstrations: Record<string, string> = {
   fullscreen: 'controls', localization: 'extension', state: 'state', 'details-actions': 'details',
   customization: 'extension', overlays: 'extension',
   'row-pinning': 'layout', 'column-groups': 'layout', 'async-validation': 'async-validation',
+  excel: 'excel-print', pdf: 'excel-print', 'fill-handle': 'fill-reorder', 'row-drag': 'fill-reorder',
 };
 
 export default function FeatureCoverage() {

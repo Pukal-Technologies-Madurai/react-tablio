@@ -1,8 +1,8 @@
 # Feature contracts and release readiness
 
-This beta implements **47 of 64 tracked contracts (73.4%)** in [feature-coverage.json](feature-coverage.json). Four contracts are partial and 13 are missing. Partial features receive zero credit. The denominator is a provisional product checklist inspired by the public AG Grid and Material React Table documentation, not an exhaustive or weighted AG Grid comparison. Feature presence does not establish quality, compatibility or performance parity.
+Version 0.5.0 implements **52 of 64 tracked contracts (81.3%)** in [feature-coverage.json](feature-coverage.json). Five contracts are partial and seven are missing. Partial features receive zero credit. The denominator is a provisional product checklist inspired by the public AG Grid and Material React Table documentation, not an exhaustive or weighted AG Grid comparison. Feature presence does not establish quality, compatibility or performance parity.
 
-The package uses its own API and implementation. The inventory records evidence files and scope limits. [RESEARCH.md](RESEARCH.md) records checks executed on this checkout. The [docs/](docs/) app has 20 live examples and a feature coverage page; each View code tab imports the source used by the running demo.
+The package uses its own API and implementation. The inventory records evidence files and scope limits. [RESEARCH.md](RESEARCH.md) records checks executed on this checkout. The [docs/](docs/) app has 26 live examples and a feature coverage page; each View code tab imports the source used by the running demo.
 
 ## Built-in controls
 
@@ -121,9 +121,9 @@ See [examples/advanced.tsx](examples/advanced.tsx) for a strictly typechecked co
 
 ## Remaining work
 
-Missing contracts are arbitrary variable row heights, row/column spans, disjoint ranges, fill handle, full-row/staged batch editing UI, server grouping/tree/pivot, live viewport push, remote master-detail, Excel import/export, PDF/print layout, integrated chart authoring, RTL and row drag ordering.
+Missing contracts are row/column spans, disjoint ranges, server grouping/tree/pivot, live viewport push, remote master-detail, integrated chart authoring and RTL.
 
-Partial contracts are spreadsheet formula workflows, comprehensive accessibility, representative performance budgets and touch-first interactions. These limitations must remain visible in release notes; they are not covered by the 73.4% score.
+Partial contracts are spreadsheet formula workflows, comprehensive accessibility, touch-first interactions, full-row editing (batch editing is implemented) and styled Excel export (typed export and import are implemented). These limitations must remain visible in release notes; they are not covered by the 81.3% score.
 
 ## Release gate
 

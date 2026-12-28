@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0: Business features
+
+New optional entry points. Grids that do not import them do not pay for them.
+
+- `@tablio/react/excel`: `toXlsx` and `downloadXlsx` export real .xlsx files with typed numbers, dates and booleans, and per-column `excelFormat`. `readXlsx` and `rowsFromSheet` import a sheet, match its headers to columns, and report invalid rows with their Excel row number. No spreadsheet library is needed.
+- `@tablio/react/print`: `printRows` opens the print dialog with every row, repeated headers and page numbers. Choose "Save as PDF" there to create a PDF. `toPrintHtml` returns the document.
+- `@tablio/react/filters`: `FilterBuilder`, a visual editor for `filterExpression` with nested groups and typed operators.
+- `@tablio/react/formatting`: `createConditionalFormat` with rules, whole-row rules and color scales, plus `combineFormats`.
+- `@tablio/react/themes`: `createThemeCss` and `themeVariables` for custom themes. The docs have a theme builder that downloads the CSS.
+
+In the main entry point:
+
+- Added `useBatchEditing`: edits stay drafts, marked in the grid, until one `save()`. A failed save keeps them.
+- Added `enableFillHandle`: drag the corner of a range to copy values or continue a series of numbers or dates. Ctrl+D fills down and Ctrl+R fills right.
+- Added `onRowReorder`, `moveRow` and `useGridHistory().onRowReorder`: drag rows by a handle, or use Alt+Up and Alt+Down.
+- Added `getCellFormat` for per-cell styles, and `apiRef.getExportData()`.
+- Added the `minimal`, `enterprise` and `spreadsheet` themes, and CSS variables for fonts, corner radius, cell padding, header text and hover color.
+
 ## 0.4.0: Performance
 
 0.4.0 includes the 0.3.0 changes below; 0.3.0 was not published on its own.

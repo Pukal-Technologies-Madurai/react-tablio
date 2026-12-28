@@ -35,7 +35,7 @@ for (const version of ['18.3.1', '19.3.1']) {
   const output = run(process.execPath, ['--test', ...tests], cwd, true);
   const testCount = output.match(/(?:#|ℹ) tests (\d+)/)?.[1] ?? 'unknown';
   await writeFile(path.join(cwd, 'test-output.txt'), output);
-  const smoke = `import React from 'react'; import {renderToString} from 'react-dom/server'; import {DataGrid} from '@tablio/react'; import {Sparkline} from '@tablio/react/charts'; import '@tablio/react/core'; import '@tablio/react/models'; import '@tablio/react/datasource'; import '@tablio/react/worker'; import '@tablio/react/formulas';
+  const smoke = `import React from 'react'; import {renderToString} from 'react-dom/server'; import {DataGrid} from '@tablio/react'; import {Sparkline} from '@tablio/react/charts'; import '@tablio/react/core'; import '@tablio/react/models'; import '@tablio/react/datasource'; import '@tablio/react/worker'; import '@tablio/react/formulas'; import '@tablio/react/excel'; import '@tablio/react/print'; import '@tablio/react/filters'; import '@tablio/react/formatting'; import '@tablio/react/themes';
     const html = renderToString(React.createElement(DataGrid, {rows:[{id:1,name:'SSR'}],columns:[{id:'name'}],getRowId:r=>r.id}));
     if (!html.includes('SSR')) throw new Error('SSR failed');
     if (!renderToString(React.createElement(Sparkline,{values:[1,2,3]})).includes('svg')) throw new Error('Chart export failed');

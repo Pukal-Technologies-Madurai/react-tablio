@@ -20,6 +20,16 @@ const LayoutExample = lazy(() => import('./LayoutExample'));
 const CustomEditorExample = lazy(() => import('./CustomEditorExample'));
 const AsyncValidationExample = lazy(() => import('./AsyncValidationExample'));
 const MillionRowsExample = lazy(() => import('./MillionRowsExample'));
+const ExcelPrintExample = lazy(() => import('./ExcelPrintExample'));
+const FilterBuilderExample = lazy(() => import('./FilterBuilderExample'));
+const BatchEditingExample = lazy(() => import('./BatchEditingExample'));
+const FormattingExample = lazy(() => import('./FormattingExample'));
+const FillReorderExample = lazy(() => import('./FillReorderExample'));
+import excelPrintSource from './ExcelPrintExample.tsx?raw';
+import filterBuilderSource from './FilterBuilderExample.tsx?raw';
+import batchEditingSource from './BatchEditingExample.tsx?raw';
+import formattingSource from './FormattingExample.tsx?raw';
+import fillReorderSource from './FillReorderExample.tsx?raw';
 import controlsSource from './ControlsExample.tsx?raw';
 import historySource from './HistoryExample.tsx?raw';
 import detailsSource from './DetailsExample.tsx?raw';
@@ -218,6 +228,61 @@ export const examples: Example[] = [
       { name: 'editable / parse / validate', type: 'GridColumn options', description: 'Enable editing, convert input text, and reject invalid values.' },
       { name: 'onCellEdit', type: '(change: CellEdit<T>) => void', description: 'Proposes an edit. The app must update rows to commit it.' },
       { name: 'onPasteCells', type: '(changes: CellEdit<T>[]) => void', description: 'Receives a complete parsed and validated paste batch.' },
+    ],
+  },
+  {
+    id: 'excel-print', title: 'Excel, print & PDF', shortTitle: 'Excel, print & PDF', category: 'Interaction',
+    description: 'Export what the grid shows to a real .xlsx file, import a workbook with validation, or open a print layout with every row.',
+    tags: ['Excel export', 'Excel import', 'Print'], component: ExcelPrintExample, source: excelPrintSource, file: 'ExcelPrintExample.tsx',
+    instructions: ['Filter or sort the invoices, then export. Numbers and dates stay numbers and dates in Excel.', 'Import the exported file to add its rows. An invalid value stops the import and names the Excel row.', 'Choose Save as PDF in the print dialog to create a PDF.'],
+    props: [
+      { name: 'apiRef.getExportData', type: '({ selectedOnly? }) => { rows, columns }', description: 'Filtered, sorted rows and visible columns in display order.' },
+      { name: 'downloadXlsx / toXlsx', type: '@tablio/react/excel', description: 'Create a workbook and download it, or get its bytes.' },
+      { name: 'readXlsx / rowsFromSheet', type: '@tablio/react/excel', description: 'Read typed values, then match headers to columns and validate them.' },
+      { name: 'column.excelFormat', type: 'string', description: 'Excel number format, such as #,##0.00.' },
+      { name: 'printRows / toPrintHtml', type: '@tablio/react/print', description: 'Print every row through the browser, or get the HTML.' },
+    ],
+  },
+  {
+    id: 'filter-builder', title: 'Filter builder', shortTitle: 'Filter builder', category: 'Interaction',
+    description: 'Let people combine conditions and nested groups without writing a filter expression.',
+    tags: ['Nested groups', 'Typed operators', 'Saved filters'], component: FilterBuilderExample, source: filterBuilderSource, file: 'FilterBuilderExample.tsx',
+    instructions: ['Change the salary condition, or add a condition for another column.', 'Set Match to “any of these” or “none of these”, or add a nested group.', 'Open Filter expression to see the value your app can save and load.'],
+    props: [
+      { name: 'FilterBuilder', type: '@tablio/react/filters', description: 'Edits a filter expression with value and onChange. Unfinished conditions are not applied.' },
+      { name: 'filterExpression', type: 'FilterExpression | null', description: 'Typed filter applied by the grid.' },
+    ],
+  },
+  {
+    id: 'batch-editing', title: 'Batch editing', shortTitle: 'Batch editing', category: 'Interaction',
+    description: 'Collect edits as drafts, see which cells changed, and save them in one request.',
+    tags: ['Drafts', 'Save & discard', 'Error recovery'], component: BatchEditingExample, source: batchEditingSource, file: 'BatchEditingExample.tsx',
+    instructions: ['Edit a few cells. Each unsaved cell gets a corner mark and a tooltip with the old value.', 'Turn on Make saving fail and save. The drafts stay, so nothing has to be typed again.', 'Save or discard. Typing the original value back also clears a draft.'],
+    props: [
+      { name: 'useBatchEditing', type: '(rows, { getRowId, columns, onSave })', description: 'Returns rows with drafts, changes, save, discard, saving and error.' },
+      { name: 'onSave', type: '(changes) => void | Promise', description: 'Send the changes and update your rows. Reject to keep the drafts.' },
+    ],
+  },
+  {
+    id: 'conditional-formatting', title: 'Conditional formatting', shortTitle: 'Conditional formatting', category: 'Interaction',
+    description: 'Highlight cells and rows from rules, and color a column by value.',
+    tags: ['Rules', 'Color scales', 'Row styles'], component: FormattingExample, source: formattingSource, file: 'FormattingExample.tsx',
+    instructions: ['Targets below 60% are highlighted, and hovering one explains why.', 'Employees on leave are styled across the whole row.', 'Salary uses a color scale from the lowest to the highest value.'],
+    props: [
+      { name: 'getCellFormat', type: '({ row, columnId, value }) => { style, className, title }', description: 'Formats a cell. Runs for every rendered cell, so keep it fast.' },
+      { name: 'createConditionalFormat', type: '@tablio/react/formatting', description: 'Builds getCellFormat from rules and color scales.' },
+      { name: 'combineFormats', type: '@tablio/react/formatting', description: 'Combines several getCellFormat functions.' },
+    ],
+  },
+  {
+    id: 'fill-reorder', title: 'Fill handle & row dragging', shortTitle: 'Fill & row dragging', category: 'Interaction',
+    description: 'Continue values across cells and drag rows into order, with undo for both.',
+    tags: ['Fill handle', 'Row dragging', 'Keyboard'], component: FillReorderExample, source: fillReorderSource, file: 'FillReorderExample.tsx',
+    instructions: ['Select the first two Start or Hours cells, then drag the corner square down to continue the series.', 'Or select a range and press Ctrl+D to fill down, or Ctrl+R to fill right.', 'Drag a row by its handle, or press Alt+Up or Alt+Down in a row.'],
+    props: [
+      { name: 'enableFillHandle', type: 'boolean', description: 'Adds the fill handle and shortcuts. Needs cellSelection and onPasteCells.' },
+      { name: 'onRowReorder', type: '({ id, targetId, position }) => void', description: 'Adds drag handles. Apply the move with moveRow or useGridHistory. Unavailable while sorted, grouped or in a tree.' },
+      { name: 'moveRow', type: '(rows, getRowId, move) => rows', description: 'Returns a new array with one row moved.' },
     ],
   },
   {

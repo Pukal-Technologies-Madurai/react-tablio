@@ -5,7 +5,7 @@ import CodeBlock from '../components/CodeBlock';
 import { makeEmployees, getRowId, type Employee } from '../examples/data';
 import { packageName } from '../version';
 
-type Theme = 'light' | 'dark' | 'auto';
+type Theme = 'light' | 'dark' | 'auto' | 'minimal' | 'enterprise' | 'spreadsheet';
 type Settings = {
   sorting: boolean; filtering: boolean; quickFilter: boolean; pagination: boolean; editing: boolean;
   selection: boolean; rowNumbers: boolean; theme: Theme; density: GridDensity; rowCount: number;
@@ -102,6 +102,7 @@ export default function Playground() {
       </label>)}
       <label>Theme<select value={settings.theme} onChange={event => set('theme', event.target.value as Theme)}>
         <option value="light">Tablio Light</option><option value="dark">Tablio Dark</option><option value="auto">Follow system</option>
+        <option value="minimal">Tablio Minimal</option><option value="enterprise">Tablio Enterprise</option><option value="spreadsheet">Tablio Spreadsheet</option>
       </select></label>
       <label>Density<select value={settings.density} onChange={event => set('density', event.target.value as GridDensity)}>
         <option value="compact">Compact</option><option value="comfortable">Comfortable</option><option value="spacious">Spacious</option>

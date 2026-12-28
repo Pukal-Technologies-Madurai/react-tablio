@@ -22,7 +22,7 @@ export default function Overview() {
       <div><Braces /><span><strong>Made for React</strong><small>Simple props. Familiar patterns.</small></span></div>
     </div>
     <section id="live-example" className="overview-demo"><div className="section-heading"><div><div className="eyebrow">Less setup. More building.</div><h2>A real grid. Ready to explore.</h2></div><Link to="/examples/basic">Open full example</Link></div>
-      <p className="section-description">Sort a column, flip through pages, or open the source. This is the actual React Tablio component.</p>
+      <p className="section-description">Sort a column, drag its header to move it or to group by it, or open the source. This is the actual React Tablio component.</p>
       <ExamplePreview example={examples.find(example => example.id === 'basic')!} />
     </section>
     <section className="doc-section" id="examples"><div className="section-heading"><h2>Find your starting point</h2><span>{examples.length} focused, working examples</span></div>

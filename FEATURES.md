@@ -1,6 +1,6 @@
 # Feature contracts and release readiness
 
-Version 0.5.0 implements **52 of 64 tracked contracts (81.3%)** in [feature-coverage.json](feature-coverage.json). Five contracts are partial and seven are missing. Partial features receive zero credit. The denominator is a provisional product checklist inspired by the public AG Grid and Material React Table documentation, not an exhaustive or weighted AG Grid comparison. Feature presence does not establish quality, compatibility or performance parity.
+Version 0.5.1 implements **52 of 64 tracked contracts (81.3%)** in [feature-coverage.json](feature-coverage.json). Five contracts are partial and seven are missing. Partial features receive zero credit. The denominator is a provisional product checklist inspired by the public AG Grid and Material React Table documentation, not an exhaustive or weighted AG Grid comparison. Feature presence does not establish quality, compatibility or performance parity.
 
 The package uses its own API and implementation. The inventory records evidence files and scope limits. [RESEARCH.md](RESEARCH.md) records checks executed on this checkout. The [docs/](docs/) app has 26 live examples and a feature coverage page; each View code tab imports the source used by the running demo.
 

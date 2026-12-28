@@ -75,7 +75,7 @@ test('single selection is exclusive and page selection excludes other pages', as
 
 test('effective column state includes defaults and pinned columns have contiguous geometry', async () => {
   const apiRef = {current: null};
-  await mount({apiRef, columnState: [{id: 'amount', pinned: 'left'}]});
+  await mount({apiRef, fillWidth: false, columnState: [{id: 'amount', pinned: 'left'}]});
   assert.equal(apiRef.current.getColumnState().find(column => column.id === 'name').width, 180);
   const headers = [...document.querySelectorAll('[role=columnheader]')];
   assert.equal(headers[0].textContent, 'Amount'); assert.equal(headers[1].style.left, '120px');

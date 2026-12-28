@@ -6,6 +6,7 @@ import {FilterBuilder} from '../src/filters.js';
 import {createConditionalFormat} from '../src/formatting.js';
 import {toXlsx, readXlsx} from '../src/excel.js';
 import {printRows} from '../src/print.js';
+import {palettes} from '../src/themes.js';
 import '../src/style.css';
 
 const rows = Array.from({length: 120}, (_, id) => ({id: id + 1, name: `Person ${String(id + 1).padStart(3, '0')}`, team: id % 2 ? 'Engineering' : 'Design', amount: (id + 1) * 10}));
@@ -84,6 +85,26 @@ function BusinessGrid() {
   </>;
 }
 
+const staffRows = Array.from({length: 60}, (_, index) => ({id: index + 1, name: `Person ${index + 1}`, team: ['Design', 'Engineering', 'People'][index % 3], city: ['Madurai', 'Chennai'][index % 2], salary: 50000 + index * 1000}));
+const staffColumns = [{id: 'name', header: 'Name', width: 180}, {id: 'team', header: 'Team', width: 140}, {id: 'city', header: 'City', width: 140}, {id: 'salary', header: 'Salary', width: 130, format: value => value === undefined ? '' : `$${Math.round(value).toLocaleString('en-US')}`}];
+function ColumnsGrid({theme}) {
+  // The clipped, transformed card is what popups must escape from.
+  return <div style={{overflow: 'hidden', transform: 'translateZ(0)', borderRadius: 8}}>
+    <DataGrid rows={staffRows} columns={staffColumns} getRowId={getRowId} height={320} ariaLabel="Staff grid" theme={theme} showToolbar enableGrouping initialState={{aggregations: {salary: 'avg'}}} />
+  </div>;
+}
+
+function ColorsGrid() {
+  const [theme, setTheme] = useState('light'), [name, setName] = useState('emerald');
+  return <>
+    <label>Grid theme <select value={theme} onChange={event => setTheme(event.target.value)}>{['light', 'dark', 'auto'].map(value => <option key={value}>{value}</option>)}</select></label>
+    <label>Palette <select value={name} onChange={event => setName(event.target.value)}>{Object.keys(palettes).map(value => <option key={value}>{value}</option>)}</select></label>
+    <FilterBuilder columns={staffColumns} theme={theme} colors={palettes[name]} />
+    <DataGrid rows={staffRows} columns={staffColumns} getRowId={getRowId} height={420} ariaLabel="Colors grid" theme={theme} colors={palettes[name]} showToolbar showQuickFilter showColumnFilters
+      enableRowSelection enableGrouping expandedGroupIds="all" initialState={{groupBy: ['team'], aggregations: {salary: 'avg'}, selectedIds: [1]}} pinnedTopRows={staffRows.slice(0, 1).map(row => ({...row, id: 'top'}))} />
+  </>;
+}
+
 function App() {
   const history = useGridHistory(rows, {getRowId, columns});
   const api = useRef(null);
@@ -95,7 +116,7 @@ function App() {
   const largeRows = useMemo(() => mode === 'scale' ? Array.from({length: 100000}, (_, id) => ({id: id + 1, name: `Record ${id + 1}`, team: 'Engineering', amount: 100000 - id})) : [], [mode]);
   return <main><h1>React Tablio release validation</h1>
     <nav aria-label="Fixture controls">
-      <label>Example <select value={mode} onChange={event => {setMode(event.target.value); setQuery('');}}><option value="controls">Controls</option><option value="details">Details</option><option value="scale">100k rows</option><option value="layout">Layout</option><option value="menu">Menu</option><option value="business">Business</option></select></label>
+      <label>Example <select value={mode} onChange={event => {setMode(event.target.value); setQuery('');}}><option value="controls">Controls</option><option value="details">Details</option><option value="scale">100k rows</option><option value="layout">Layout</option><option value="menu">Menu</option><option value="business">Business</option><option value="colors">Colors</option><option value="columns">Columns</option></select></label>
       <button onClick={history.undo} disabled={!history.canUndo}>Undo</button><button onClick={history.redo} disabled={!history.canRedo}>Redo</button>
       <button onClick={() => setSnapshot(JSON.parse(JSON.stringify(api.current.getState())))}>Save view</button>
       <button disabled={!snapshot} onClick={() => api.current.restoreState(snapshot)}>Restore view</button>
@@ -103,7 +124,7 @@ function App() {
       <button onClick={() => api.current.autoSizeColumns()}>Auto size</button>
       <button onClick={() => api.current.scrollToRow(99999)}>Last record</button>
     </nav>
-    {mode === 'layout' ? <LayoutGrid theme={theme} /> : mode === 'menu' ? <MenuGrid /> : mode === 'business' ? <BusinessGrid /> : <DataGrid key={mode} rows={mode === 'scale' ? largeRows : history.rows} columns={columns} getRowId={getRowId}
+    {mode === 'layout' ? <LayoutGrid theme={theme} /> : mode === 'menu' ? <MenuGrid /> : mode === 'business' ? <BusinessGrid /> : mode === 'columns' ? <ColumnsGrid theme={theme} /> : mode === 'colors' ? <ColorsGrid /> : <DataGrid key={mode} rows={mode === 'scale' ? largeRows : history.rows} columns={columns} getRowId={getRowId}
       apiRef={api} height={580} ariaLabel="Release grid" showToolbar showQuickFilter query={query} onQueryChange={setQuery}
       showColumnFilters={mode !== 'scale'} enableRowSelection showDensitySelector enableFullscreen theme={theme}
       pagination={mode !== 'scale'} pageSizeOptions={mode !== 'scale' ? [5, 10, 25] : undefined} initialState={{pageSize: 5}}

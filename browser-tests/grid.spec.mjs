@@ -46,17 +46,22 @@ test('typed editors validate, undo, redo and keep a pasted batch atomic', async 
 test('pinning, keyboard resize, autosize and column state have measurable geometry', async ({page}) => {
   await page.goto('/');
   const handle = page.getByRole('separator', {name: 'Resize Name'});
+  // The column starts stretched to fill the grid, so the step is relative.
+  const width = async () => Number(await handle.getAttribute('aria-valuenow')), before = await width();
   await handle.focus(); await handle.press('ArrowRight');
-  await expect(handle).toHaveAttribute('aria-valuenow', '230');
+  await expect.poll(width).toBe(before + 10);
   await page.getByRole('button', {name: 'Auto size', exact: true}).click();
   const measured = Number(await handle.getAttribute('aria-valuenow'));
   expect(measured).toBeGreaterThan(48); expect(measured).toBeLessThan(230);
-  await page.getByText('Columns', {exact: true}).click();
-  await page.getByRole('combobox', {name: 'Pin Amount'}).selectOption('left');
+  await page.getByRole('button', {name: 'Columns', exact: true}).click();
+  await page.getByRole('button', {name: 'Pin left: Amount'}).click();
   const headers = page.getByRole('columnheader');
   await expect(headers.nth(1)).toContainText('Amount');
-  const first = await headers.nth(0).boundingBox(), second = await headers.nth(1).boundingBox();
-  expect(Math.abs(second.x - first.x - first.width)).toBeLessThan(2);
+  // Pinning slides the columns into place first.
+  await expect(async () => {
+    const first = await headers.nth(0).boundingBox(), second = await headers.nth(1).boundingBox();
+    expect(Math.abs(second.x - first.x - first.width)).toBeLessThan(2);
+  }).toPass();
 });
 
 test('details preserve pagination and nested action buttons are independent', async ({page}) => {
@@ -110,9 +115,11 @@ test('built-in controls have no automated serious accessibility violations', asy
     expect(scan.violations.filter(violation => ['serious', 'critical'].includes(violation.impact))).toEqual([]);
   };
   await check();
-  await page.getByText('Columns', {exact: true}).click();
+  await page.getByRole('button', {name: 'Columns', exact: true}).click();
+  await expect(page.getByRole('dialog', {name: 'Columns'})).toBeVisible();
+  await page.waitForTimeout(200);
   await check();
-  await page.getByText('Columns', {exact: true}).click();
+  await page.getByRole('button', {name: 'Columns', exact: true}).click();
   await page.getByRole('button', {name: 'Toggle theme'}).click();
   await check();
   await page.getByRole('combobox', {name: 'Example'}).selectOption('details');

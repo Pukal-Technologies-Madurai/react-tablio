@@ -81,6 +81,8 @@ export default function GettingStarted() {
     </section>
     <section className="doc-section" id="first-grid"><h2>Render your first grid</h2><p>Give the grid your rows, column definitions, and a function that returns a unique ID for each row. Import the stylesheet once in your app.</p><CodeBlock code={minimal} title="People.tsx" /></section>
     <section className="doc-section" id="features"><h2>Turn on built-in features</h2><p>Click a header to sort; that works by default. Search, filters, and paging are props.</p><CodeBlock code={options} title="People.tsx" /></section>
+    <section className="doc-section" id="dark-mode"><h2>Dark mode and your colors</h2><p>Use <code>theme="auto"</code> to follow the system, and <code>colors</code> to match your site.</p><CodeBlock code={`<DataGrid theme="auto" colors={{ primary: '#0f766e', secondary: '#b45309' }} {...props} />`} title="People.tsx" />
+      <p>See <Link to="/theming">Dark mode &amp; colors</Link> for light and dark sets and ready-made colors.</p></section>
     <section className="doc-section" id="editing"><h2>Make cells editable</h2><p>The grid proposes each change and your app saves it. <code>useGridHistory</code> handles the rows for you and adds undo and redo. Double-click a cell, or press Enter, to edit.</p><CodeBlock code={editing} title="EditablePeople.tsx" />
       <p>See <Link to="/examples/history">Editing with undo &amp; redo</Link> for a working version.</p></section>
     <section className="doc-section" id="nextjs"><h2>Next.js</h2><p>The grid works in the App Router and the Pages Router. In the App Router, render it from a client component and pass it data from a server component.</p>

@@ -1,3 +1,4 @@
+import type {GridColors, GridColorSchemes} from './colors.js';
 import type {ReactElement} from 'react';
 import type {FilterExpression} from './models.js';
 export interface FilterBuilderColumn {
@@ -31,6 +32,8 @@ export interface FilterBuilderProps {
   maxDepth?: number;
   /** Match the grid's `theme`. */
   theme?: 'light' | 'dark' | 'auto' | (string & {});
+  /** Match the grid's `colors`. */
+  colors?: GridColors | GridColorSchemes;
   className?: string;
 }
 export function FilterBuilder(props: FilterBuilderProps): ReactElement;

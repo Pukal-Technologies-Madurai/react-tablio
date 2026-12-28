@@ -1,3 +1,4 @@
+import type {GridColors, GridColorSchemes} from './colors.js';
 import type {ReactNode, ReactElement, MutableRefObject, MouseEvent, CSSProperties} from 'react';
 import type {Column, ModelOptions, Sort} from './core.js';
 import type {Aggregation, ColumnState, FilterExpression, PivotValue, PivotResultRow} from './models.js';
@@ -47,6 +48,7 @@ export interface GridColumnState extends ColumnState {order?: number}
 export interface CellPosition {row: number; col: number}
 export interface CellRange {anchor: CellPosition; focus: CellPosition}
 export interface CellEdit<T> {id: string | number; row: T; columnId: string; value: unknown}
+export type {GridColors, GridColorSchemes} from './colors.js';
 export type GridTheme = 'light' | 'dark' | 'auto' | 'minimal' | 'enterprise' | 'spreadsheet' | (string & {});
 export type GridDensity = 'compact' | 'comfortable' | 'spacious';
 export interface GridState {
@@ -65,6 +67,10 @@ export interface GridState {
   expandedRowIds?: (string | number)[];
   /** Present only when the grid has detail panels. */
   expandedDetailIds?: (string | number)[];
+  /** Present only with `enableGrouping`. */
+  groupBy?: string[];
+  /** Present only with `enableGrouping`. */
+  aggregations?: Record<string, Aggregation>;
 }
 /** Snapshots saved before 0.2.0-beta.1. restoreState upgrades them. */
 export type GridStateV1 = Omit<GridState, 'version' | 'expandedRowIds' | 'expandedDetailIds'> & {version: 1};
@@ -78,6 +84,11 @@ export interface GridLocaleText {
   autoSize: string; resetColumns: string; validating: string;
   expandRow: string; collapseRow: string;
   moveRow: string; moveRowSorted: string; rowMoved: string;
+  columnMenu: string; sortAscending: string; sortDescending: string; clearSort: string; clearFilter: string;
+  unpin: string; moveRight: string; autoSizeColumn: string; hideColumn: string; showAllColumns: string;
+  reorderColumn: string; columnMoved: string; back: string;
+  groupBy: string; ungroup: string; dropToGroup: string; summary: string; none: string;
+  sum: string; avg: string; min: string; max: string; count: string;
 }
 export const defaultLocale: Readonly<GridLocaleText>;
 export interface GridCellEvent<T> {row: T; rowId: string | number; columnId: string; value: unknown; event: MouseEvent; rowPinned?: RowPinnedSection}
@@ -132,6 +143,14 @@ export interface DataGridProps<T> extends ModelOptions<T> {
   pageSizeOptions?: readonly number[];
   onPageSizeChange?: (size: number) => void;
   groupBy?: string[];
+  onGroupByChange?: (groupBy: string[]) => void;
+  /** Lets users group by a column and choose summaries, from the header menu or by dropping a header on the group bar. Needs client rows; not for trees. */
+  enableGrouping?: boolean;
+  onAggregationsChange?: (aggregations: Record<string, Aggregation>) => void;
+  /** Stretches columns without a saved width when they are narrower than the grid. Default true. */
+  fillWidth?: boolean;
+  /** Header menu, opened by its button, a right-click or Alt+ArrowDown. Default true. */
+  enableColumnMenu?: boolean;
   treeParentId?: (row: T) => string | number | null | undefined;
   aggregations?: Record<string, Aggregation>;
   expandedGroupIds?: ReadonlySet<string | number> | 'all';
@@ -161,6 +180,11 @@ export interface DataGridProps<T> extends ModelOptions<T> {
   localeText?: Partial<GridLocaleText>;
   /** A built-in theme, `auto` to follow the operating system, or the name of a theme from `/themes`. */
   theme?: GridTheme;
+  /**
+   * Your project's colors: one set, or `{light, dark}`. Shades you leave out are derived, so `{primary: '#0f766e'}` is enough.
+   * Pair dark colors with `theme="dark"` or `theme="auto"`, which also switch inputs and scrollbars.
+   */
+  colors?: GridColors | GridColorSchemes;
   className?: string;
   style?: CSSProperties;
   renderToolbar?: (params: {selectedIds: ReadonlySet<string | number>; rowCount: number; clearFilters: () => void}) => ReactNode;

@@ -20,6 +20,16 @@ for (const limitation of readiness.knownLimitations ?? []) console.log(`Known li
 const blockers = [...readiness.blockers];
 if (coverage < readiness.minimumCoverage) blockers.push('Tracked feature coverage is below the configured minimum.');
 if (!readiness.releaseApproved) blockers.push('Maintainer release approval is not recorded.');
+// Every release needs its notes and examples in the docs, and older releases keep their own documentation.
+const {version} = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
+const docsVersions = JSON.parse(await readFile(new URL('docs/versions.json', root), 'utf8'));
+if (docsVersions[0]?.version !== version) blockers.push(`docs/versions.json must start with version ${version}.`);
+if (!docsVersions[0]?.examples?.length) blockers.push(`List at least one example for ${version} in docs/versions.json.`);
+if (!(await readFile(new URL('CHANGELOG.md', root), 'utf8')).split(/\r?\n/).some(line => line === `## ${version}` || line.startsWith(`## ${version}:`))) blockers.push(`CHANGELOG.md has no notes for ${version}.`);
+for (const item of docsVersions.slice(1)) {
+  await access(new URL(`docs/public/v/${item.version}/index.html`, root))
+    .catch(() => blockers.push(`Docs for ${item.version} are not archived. Run: npm run docs:archive -- ${item.version} <git tag or commit>`));
+}
 if (blockers.length) {
   console.error('PUBLICATION BLOCKED:\n' + blockers.map(reason => `- ${reason}`).join('\n'));
   process.exitCode = 1;

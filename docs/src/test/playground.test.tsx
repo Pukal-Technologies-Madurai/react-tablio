@@ -6,7 +6,7 @@ import Playground, { generateCode } from '../pages/Playground';
 
 const base = {
   sorting: true, filtering: false, quickFilter: false, pagination: false, editing: false,
-  selection: false, rowNumbers: false, theme: 'light' as const, density: 'comfortable' as const, rowCount: 100,
+  selection: false, rowNumbers: false, grouping: false, theme: 'light' as const, palette: '' as const, density: 'comfortable' as const, rowCount: 100,
 };
 
 describe('playground', () => {
@@ -18,9 +18,9 @@ describe('playground', () => {
 
   it('reflects every toggle in the generated code', () => {
     const code = generateCode({ ...base, sorting: false, filtering: true, quickFilter: true, pagination: true, editing: true,
-      selection: true, rowNumbers: true, theme: 'dark', density: 'compact' });
+      selection: true, rowNumbers: true, grouping: true, theme: 'dark', palette: 'emerald', density: 'compact' });
     for (const text of ['sortable: false', 'showColumnFilters', 'showQuickFilter', 'pagination pageSize={25}', 'enableRowSelection',
-      'showRowNumbers', 'theme="dark"', 'density="compact"', 'useGridHistory', 'onCellEdit={history.onCellEdit}', 'rows={history.rows}'])
+      'showRowNumbers', 'enableGrouping', 'theme="dark"', 'colors={palettes.emerald}', "import { palettes }", 'density="compact"', 'useGridHistory', 'onCellEdit={history.onCellEdit}', 'rows={history.rows}'])
       expect(code).toContain(text);
   });
 

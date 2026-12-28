@@ -14,7 +14,7 @@ assert.ok(document.querySelectorAll('[role=row]').length<=25);
 assert.equal(document.querySelector('[role=grid]').getAttribute('aria-rowcount'),'1000001');
 const firstValue=()=>document.querySelector('[role=rowgroup] [role=gridcell]').textContent;
 assert.equal(firstValue(),'0');
-await act(async()=>document.querySelectorAll('[role=columnheader] button')[1].click());
+await act(async()=>document.querySelectorAll('[role=columnheader] button:not(.pg-menu-button)')[1].click());
 assert.equal(firstValue(),'999999');
 const viewport=document.querySelector('.sg-viewport');
 await act(async()=>{viewport.scrollTop=4000000;viewport.dispatchEvent(new window.Event('scroll',{bubbles:true}));});

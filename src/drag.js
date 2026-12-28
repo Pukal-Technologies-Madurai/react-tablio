@@ -1,22 +1,23 @@
 /**
- * Follows one pointer until it is released. Near the top or bottom of `viewport` it keeps scrolling,
- * so a drag can reach rows that were not rendered when it started. Escape cancels.
+ * Follows one pointer until it is released. Near the edges of `viewport` it keeps scrolling along `axis`,
+ * so a drag can reach rows or columns that were not rendered when it started. Escape cancels.
+ * onMove may return false to say that the drag has not begun yet.
  */
-export function trackPointer({pointerId, viewport, onMove, onDrop, onEnd}) {
+export function trackPointer({pointerId, viewport, axis = 'y', onMove, onDrop, onEnd}) {
+  const [point, from, to, size, position] = axis === 'x' ? ['clientX', 'left', 'right', 'width', 'scrollLeft'] : ['clientY', 'top', 'bottom', 'height', 'scrollTop'];
   let last = null, timer = null;
   const scroll = () => {
-    const box = viewport.getBoundingClientRect(), edge = Math.min(32, box.height / 4);
-    const speed = last.clientY < box.top + edge ? -1 : last.clientY > box.bottom - edge ? 1 : 0;
-    if (!speed || !box.height) return;
-    const before = viewport.scrollTop;
-    viewport.scrollTop += speed * 14;
-    if (viewport.scrollTop !== before) onMove(last);
+    const box = viewport.getBoundingClientRect(), edge = Math.min(32, box[size] / 4);
+    const speed = last[point] < box[from] + edge ? -1 : last[point] > box[to] - edge ? 1 : 0;
+    if (!speed || !box[size]) return;
+    const before = viewport[position];
+    viewport[position] += speed * 14;
+    if (viewport[position] !== before) onMove(last);
   };
   const move = pointer => {
     if (pointer.pointerId !== pointerId) return;
     last = pointer;
-    timer ??= setInterval(scroll, 30);
-    onMove(pointer);
+    if (onMove(pointer) !== false) timer ??= setInterval(scroll, 30);
   };
   const finish = () => {
     clearInterval(timer);

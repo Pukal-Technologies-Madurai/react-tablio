@@ -93,7 +93,7 @@ describe('release candidate regression contracts', () => {
     render(<DataGrid rows={rows} columns={columns} getRowId={getRowId} apiRef={api} columnState={[{id: 'amount', pinned: 'left'}]} />);
     const headers = screen.getAllByRole('columnheader');
     expect(headers[0]).toHaveTextContent('Amount');
-    expect(headers[1].style.left).toBe('160px');
+    expect(headers[1].style.left).toBe(headers[0].style.width);
     const grid = screen.getByRole('grid');
     await user.click(within(grid).getAllByRole('gridcell')[2]);
     // A separate uncontrolled instance verifies that hiding the focused final column leaves a tab stop.

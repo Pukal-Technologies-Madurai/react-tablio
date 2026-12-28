@@ -12,18 +12,18 @@ const columns: GridColumn<Employee>[] = [
 ];
 type Settings = Required<Omit<ThemeTokens, 'fontSize' | 'borderRadius' | 'cellPadding'>> & { fontSize: number; borderRadius: number; cellPadding: number; rowHeight: number };
 const system = 'system-ui, sans-serif';
-const light: Settings = { colorScheme: 'light', background: '#ffffff', foreground: '#17212f', headerBackground: '#f4f6f9', headerForeground: '#17212f', border: '#d9dfe7',
-  accent: '#265ad9', selection: '#e8f0ff', hover: '#eef2f7', fontFamily: system, fontSize: 13, borderRadius: 0, cellPadding: 12, rowHeight: 36 };
+const light: Settings = { colorScheme: 'light', background: '#ffffff', foreground: '#17212f', headerBackground: '#f4f6f9', headerForeground: '#17212f', surface: '#f4f6f9', border: '#d9dfe7',
+  accent: '#265ad9', secondary: '#0e7490', danger: '#b91c1c', selection: '#e8f0ff', hover: '#eef2f7', fontFamily: system, fontSize: 13, borderRadius: 0, cellPadding: 12, rowHeight: 36 };
 /** Starting points matching the built-in themes, with solid colors because color inputs have no transparency. */
 const presets: Record<string, Settings> = {
   Light: light,
-  Dark: { ...light, colorScheme: 'dark', background: '#18212d', foreground: '#edf2fa', headerBackground: '#222f40', headerForeground: '#edf2fa', border: '#40516a', accent: '#8cb9ff', selection: '#283f5b', hover: '#223041' },
-  Minimal: { ...light, headerBackground: '#ffffff', headerForeground: '#5a6675', border: '#e8ebef', cellPadding: 14, hover: '#f5f6f7' },
-  Enterprise: { ...light, headerBackground: '#1f3a5f', headerForeground: '#ffffff', border: '#c5cfdb', accent: '#1d5fae', selection: '#dce9f8', hover: '#edf3f9', borderRadius: 4, cellPadding: 10 },
-  Spreadsheet: { ...light, headerBackground: '#f1f3f4', border: '#d0d3d6', accent: '#14733b', selection: '#e4f2e9', hover: '#ffffff', fontFamily: 'Calibri, Arial, sans-serif', fontSize: 14, cellPadding: 6, rowHeight: 28 },
+  Dark: { ...light, colorScheme: 'dark', background: '#18212d', foreground: '#edf2fa', headerBackground: '#222f40', headerForeground: '#edf2fa', surface: '#222f40', border: '#40516a', accent: '#8cb9ff', secondary: '#5fd0e6', danger: '#fca5a5', selection: '#283f5b', hover: '#223041' },
+  Minimal: { ...light, headerBackground: '#ffffff', headerForeground: '#5a6675', surface: '#ffffff', border: '#e8ebef', cellPadding: 14, hover: '#f5f6f7' },
+  Enterprise: { ...light, headerBackground: '#1f3a5f', headerForeground: '#ffffff', surface: '#eaf0f7', border: '#c5cfdb', accent: '#1d5fae', selection: '#dce9f8', hover: '#edf3f9', borderRadius: 4, cellPadding: 10 },
+  Spreadsheet: { ...light, headerBackground: '#f1f3f4', surface: '#f1f3f4', border: '#d0d3d6', accent: '#14733b', selection: '#e4f2e9', hover: '#ffffff', fontFamily: 'Calibri, Arial, sans-serif', fontSize: 14, cellPadding: 6, rowHeight: 28 },
 };
 const colors: [keyof Settings, string][] = [['background', 'Background'], ['foreground', 'Text'], ['headerBackground', 'Header'], ['headerForeground', 'Header text'],
-  ['border', 'Borders'], ['accent', 'Accent'], ['selection', 'Selection'], ['hover', 'Hover']];
+  ['surface', 'Group rows'], ['border', 'Borders'], ['accent', 'Primary'], ['secondary', 'Secondary'], ['danger', 'Errors'], ['selection', 'Selection'], ['hover', 'Hover']];
 const sizes: [keyof Settings, string, number, number][] = [['fontSize', 'Font size', 10, 20], ['rowHeight', 'Row height', 24, 64], ['borderRadius', 'Border radius', 0, 20], ['cellPadding', 'Cell padding', 2, 28]];
 const fonts = { 'System': system, 'Calibri': 'Calibri, Arial, sans-serif', 'Georgia': 'Georgia, serif', 'Monospace': 'ui-monospace, Consolas, monospace' };
 
@@ -42,7 +42,7 @@ export default function ThemeBuilder() {
   return <article>
     <div className="breadcrumb"><Link to="/">Documentation</Link><span>/</span><strong>Theme builder</strong></div>
     <header className="page-heading"><div className="eyebrow">Make it yours</div><h1>Theme builder</h1>
-      <p>Choose a starting point, adjust it, then download the CSS.</p></header>
+      <p>Choose a starting point, adjust it, then download the CSS. To only set a few colors, use the <Link to="/theming">colors prop</Link> instead.</p></header>
     <fieldset className="demo-controls playground-controls">
       <legend className="visually-hidden">Theme settings</legend>
       <label>Start from<select defaultValue="Light" onChange={event => setSettings(presets[event.target.value])}>{Object.keys(presets).map(name => <option key={name}>{name}</option>)}</select></label>

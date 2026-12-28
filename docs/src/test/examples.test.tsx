@@ -92,7 +92,7 @@ describe('real local @tablio/react integration', () => {
 
   it('controls column visibility and restores the initial columns', async () => {
     const user = userEvent.setup(); render(<ColumnsExample />);
-    await user.click(screen.getByText('Columns', { selector: 'summary' }));
+    await user.click(screen.getByRole('button', { name: 'Columns' }));
     const options = screen.getAllByRole('checkbox');
     await user.click(options[1]);
     expect(screen.queryByRole('columnheader', { name: /Role/ })).not.toBeInTheDocument();

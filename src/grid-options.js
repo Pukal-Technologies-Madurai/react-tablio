@@ -13,6 +13,11 @@ export const defaultLocale = Object.freeze({
   expand: 'Expand details', collapse: 'Collapse details', autoSize: 'Auto size columns', resetColumns: 'Reset columns', validating: 'Validating…',
   expandRow: 'Expand row', collapseRow: 'Collapse row',
   moveRow: 'Move row', moveRowSorted: 'Clear sorting to move rows', rowMoved: 'Row moved to position',
+  columnMenu: 'Column menu', sortAscending: 'Sort ascending', sortDescending: 'Sort descending', clearSort: 'Clear sort', clearFilter: 'Clear filter',
+  unpin: 'Unpin', moveRight: 'Move right', autoSizeColumn: 'Auto size', hideColumn: 'Hide column', showAllColumns: 'Show all columns',
+  reorderColumn: 'Reorder', columnMoved: 'moved to position', back: 'Back',
+  groupBy: 'Group by', ungroup: 'Ungroup', dropToGroup: 'Drag a column here to group rows', summary: 'Summary', none: 'None',
+  sum: 'Sum', avg: 'Average', min: 'Minimum', max: 'Maximum', count: 'Count',
 });
 
 /** Upgrades older snapshots. Version 1 had no expansion fields, so none are invented here. */
@@ -92,4 +97,10 @@ export function validateColumnState(state, columns) {
       ...(item.order !== undefined && {order: item.order}), ...(item.hidden !== undefined && {hidden: !!item.hidden}),
       ...(item.pinned !== undefined && {pinned: item.pinned})};
   });
+}
+
+/** Saved state lists every width. A width that equals its default is left out, so it can still stretch. */
+export function withoutDefaultWidths(state, columns) {
+  const defaults = new Map(columns.map(column => [column.id, column.width ?? 160]));
+  return state.map(({width, ...item}) => width === undefined || width === defaults.get(item.id) ? item : {...item, width});
 }

@@ -1,0 +1,43 @@
+import versions from '../versions.json';
+import changelog from '../../CHANGELOG.md?raw';
+import { packageVersion } from './version';
+
+export type DocsVersion = { version: string; date: string; title: string; examples: string[]; pages?: string[] };
+/** Every version published to npm, newest first. Older ones keep a frozen copy of their docs in public/v. */
+export const docsVersions: DocsVersion[] = versions;
+export const findVersion = (version: string) => docsVersions.find(item => item.version === version);
+
+/** Opens the same page in another version, or that version's home page when it did not exist yet. */
+export function docsUrl(target: DocsVersion, path = '/') {
+  if (target.version === packageVersion) return `#${path}`;
+  return `${import.meta.env.BASE_URL}v/${target.version}/index.html#${target.pages?.includes(path) ? path : '/'}`;
+}
+
+/** The newest release that added or changed an example. */
+export const exampleRelease = (id: string) => docsVersions.find(item => item.examples.includes(id));
+
+export type NoteBlock = { type: 'text'; text: string } | { type: 'list'; items: string[] };
+export type Release = { version: string; title?: string; blocks: NoteBlock[] };
+
+/** Reads the small part of Markdown that CHANGELOG.md uses: version headings, paragraphs and flat lists. */
+export function parseChangelog(text: string): Release[] {
+  return text.replaceAll('\r\n', '\n').split(/^## /m).slice(1).map(section => {
+    const [heading, ...lines] = section.split('\n');
+    const [, version, title] = /^(\S+?)(?::\s*(.+))?$/.exec(heading.trim()) ?? [];
+    if (!version) throw new Error(`Unreadable changelog heading: ${heading}`);
+    const blocks: NoteBlock[] = [];
+    let open = false;
+    for (const line of lines) {
+      const last = blocks.at(-1);
+      if (!line.trim()) { open = false; continue; }
+      if (line.startsWith('- ')) {
+        if (last?.type === 'list') last.items.push(line.slice(2)); else blocks.push({ type: 'list', items: [line.slice(2)] });
+      } else if (open && last?.type === 'text') last.text += ` ${line.trim()}`;
+      else if (open && last?.type === 'list') last.items[last.items.length - 1] += ` ${line.trim()}`;
+      else blocks.push({ type: 'text', text: line.trim() });
+      open = true;
+    }
+    return { version, title, blocks };
+  });
+}
+export const releases = parseChangelog(changelog);

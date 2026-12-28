@@ -86,7 +86,8 @@ test('dragging a header with a mouse moves the column without sorting it', async
   const to = await tree(page).getByRole('button', {name: 'Due', exact: true}).boundingBox();
   await page.mouse.move(from.x + 40, from.y + 10); await page.mouse.down();
   await page.mouse.move(to.x + 40, to.y + 10, {steps: 8});
-  await expect(tree(page).locator('.pg-drop-target')).toHaveText('Due');
+  // The other columns already make room before the drop.
+  await expect(async () => {expect((await tree(page).getByRole('columnheader', {name: 'Status', exact: true}).boundingBox()).x).toBeLessThan(from.x + 5);}).toPass();
   await page.mouse.up();
   expect(await headers(page)).toEqual(['Status', 'Due', 'Menu']);
   await expect(tree(page).locator('[aria-sort=ascending], [aria-sort=descending]')).toHaveCount(0);

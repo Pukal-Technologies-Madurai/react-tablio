@@ -229,7 +229,7 @@ test('custom editors commit when focus leaves them, but not when it enters their
 test('the column header is one Tab stop with arrow navigation, sorting and resizing', async () => {
   const states = [];
   const columns = [menuColumns[0], {...menuColumns[1], sortable: false}, menuColumns[2]];
-  await mount({columns, treeParentId: undefined, onColumnStateChange: state => states.push(state)});
+  await mount({columns, fillWidth: false, treeParentId: undefined, onColumnStateChange: state => states.push(state)});
   const stops = () => all('.sg-header button, .sg-header [role=separator]').filter(element => element.tabIndex === 0);
   assert.deepEqual(stops().map(element => element.textContent), ['Menu']);
   await focus(stops()[0]);
@@ -264,23 +264,23 @@ const pointer = (element, type, clientX, init = {}) => act(async () => {
 
 test('pointer dragging reorders headers in both directions without sorting', async () => {
   const order = () => all('.sg-header [role=columnheader]').map(element => element.getAttribute('aria-label'));
-  await mount({treeParentId: undefined});
+  await mount({treeParentId: undefined, fillWidth: false});
   const header = label => all('.sg-header [role=columnheader]').find(element => element.getAttribute('aria-label') === label);
-  const drag = async (source, target) => {
+  // Columns are 160px wide here and the grid starts at x = 0.
+  const drag = async (source, from, to) => {
     const button = header(source).querySelector('button');
-    document.elementFromPoint = () => header(target);
-    await pointer(button, 'pointerdown', 10); await pointer(window, 'pointermove', 200);
+    await pointer(button, 'pointerdown', from); await pointer(window, 'pointermove', to);
     // Browsers dispatch the click in the same task as pointerup.
     await act(async () => {
-      const up = new window.MouseEvent('pointerup', {clientX: 200});
+      const up = new window.MouseEvent('pointerup', {clientX: to});
       Object.defineProperty(up, 'pointerId', {value: 1});
       window.dispatchEvent(up); button.click();
     });
     await tick();
   };
-  await drag('Menu', 'Order');
+  await drag('Menu', 10, 200);
   assert.deepEqual(order(), ['Order', 'Menu', 'Status']);
-  await drag('Status', 'Order');
+  await drag('Status', 400, 30);
   assert.deepEqual(order(), ['Status', 'Order', 'Menu']);
   assert.equal(all('[aria-sort=ascending]').length, 0);
   // A small movement is still a click, and a cancelled touch changes nothing.
@@ -288,8 +288,6 @@ test('pointer dragging reorders headers in both directions without sorting', asy
   await pointer(button, 'pointerdown', 10); await pointer(window, 'pointermove', 12); await pointer(window, 'pointerup', 12);
   await act(async () => button.click());
   assert.equal(all('[aria-sort=ascending]').length, 1);
-  document.elementFromPoint = () => header('Menu');
   await pointer(button, 'pointerdown', 10); await pointer(window, 'pointermove', 200); await pointer(window, 'pointercancel', 200);
   assert.deepEqual(order(), ['Status', 'Order', 'Menu']);
-  delete document.elementFromPoint;
 });

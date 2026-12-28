@@ -1,0 +1,95 @@
+[
+  {
+    "version": "0.5.1",
+    "date": "2026-12-28",
+    "title": "Column controls and colors",
+    "examples": [
+      "colors",
+      "columns",
+      "grouping"
+    ]
+  },
+  {
+    "version": "0.5.0",
+    "date": "2026-12-28",
+    "title": "Business features",
+    "examples": [
+      "excel-print",
+      "filter-builder",
+      "batch-editing",
+      "conditional-formatting",
+      "fill-reorder"
+    ],
+    "pages": [
+      "/",
+      "/getting-started",
+      "/playground",
+      "/themes",
+      "/api",
+      "/features",
+      "/performance",
+      "/examples/layout",
+      "/examples/async-validation",
+      "/examples/custom-editors",
+      "/examples/extension",
+      "/examples/charts",
+      "/examples/worker",
+      "/examples/models",
+      "/examples/controls",
+      "/examples/history",
+      "/examples/details",
+      "/examples/state",
+      "/examples/basic",
+      "/examples/filtering",
+      "/examples/selection",
+      "/examples/editing",
+      "/examples/excel-print",
+      "/examples/filter-builder",
+      "/examples/batch-editing",
+      "/examples/conditional-formatting",
+      "/examples/fill-reorder",
+      "/examples/columns",
+      "/examples/grouping",
+      "/examples/custom-cells",
+      "/examples/million-rows",
+      "/examples/virtualization",
+      "/examples/remote"
+    ]
+  },
+  {
+    "version": "0.2.0-beta.1",
+    "date": "2026-12-12",
+    "title": "First public release",
+    "examples": [
+      "layout",
+      "async-validation",
+      "custom-editors"
+    ],
+    "pages": [
+      "/",
+      "/getting-started",
+      "/api",
+      "/features",
+      "/examples/layout",
+      "/examples/async-validation",
+      "/examples/custom-editors",
+      "/examples/extension",
+      "/examples/charts",
+      "/examples/worker",
+      "/examples/models",
+      "/examples/controls",
+      "/examples/history",
+      "/examples/details",
+      "/examples/state",
+      "/examples/basic",
+      "/examples/filtering",
+      "/examples/selection",
+      "/examples/editing",
+      "/examples/columns",
+      "/examples/grouping",
+      "/examples/custom-cells",
+      "/examples/virtualization",
+      "/examples/remote"
+    ]
+  }
+]

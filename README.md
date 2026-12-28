@@ -74,8 +74,8 @@ That's a sortable, virtualized grid. Add `showToolbar`, `pagination`, `editable`
 | **Virtualization** | Row virtualization with overscan, horizontal column culling, and compressed scrolling for very large logical datasets. 100,000 rows are tested in Chromium, Firefox and WebKit. |
 | **Sorting & filtering** | Multi-column sort, quick search, built-in text/number/date/select filters, and typed AND/OR/NOT filter expressions with an optional visual builder. |
 | **Editing** | Text, number, date, select and checkbox editors with `parse`, `validate` and `validateAsync`. Rectangular cell selection, copy, atomic paste and undo/redo. |
-| **Grouping, trees & pivots** | Multi-level row grouping with aggregations, tree data, and a `PivotGrid` component. |
-| **Columns** | Resizing (mouse, touch and keyboard), drag reorder, pinning, hiding, nested header groups and pinned top/bottom rows. |
+| **Grouping, trees & pivots** | Multi-level row grouping with aggregations, which users can change by dragging a header (`enableGrouping`), tree data, and a `PivotGrid` component. |
+| **Columns** | A right-click header menu, animated drag reorder, columns that fill the grid, resizing (mouse, touch and keyboard), pinning, hiding, nested header groups and pinned top/bottom rows. |
 | **Remote data** | `RemoteDataGrid` with block loading, a bounded LRU cache, deduplication, retries and cancellation. |
 | **Web Workers** | Run sorting, filtering and aggregation off the main thread. |
 | **Charts** | Opt-in SVG sparklines and line, bar, scatter and pie charts. |
@@ -103,7 +103,7 @@ Everything ships as native ESM with TypeScript declarations. The headless data e
 | `@tablio/react/print` | `printRows`, `toPrintHtml` |
 | `@tablio/react/filters` | `FilterBuilder` |
 | `@tablio/react/formatting` | `createConditionalFormat`, `combineFormats` |
-| `@tablio/react/themes` | `createThemeCss`, `themeVariables` |
+| `@tablio/react/themes` | `palettes`, `createThemeCss`, `themeVariables` |
 
 ## Interactive examples
 
@@ -169,8 +169,9 @@ Keep `rows`, columns, filter/sort objects, callbacks and grouping arrays stable 
 - Text/number/date/select/checkbox editors with `parse`, `validate`, Enter commit, Escape cancel and error callbacks; `useGridHistory` connects edits/pastes/transactions to undo and redo.
 - Controlled/uncontrolled single or multiple row selection, `isRowSelectable`, all/filtered/page select-all, rectangular cell selection, copy and atomic paste proposals.
 - Arrow, Home/End and Page Up/Down navigation; Space toggles an eligible row selection. The header is one Tab stop: arrow keys move between headers and Shift+Left/Right resizes a column. In trees and groups, Left and Right close and open rows.
-- Widths, mouse/touch/keyboard resizing, header drag reorder, hidden columns, pinning and a column toolbar.
-- Controlled `columnState`/`onColumnStateChange`; state items can include `{id,width,hidden,pinned,order}`. The toolbar includes keyboard-accessible move-left controls.
+- Widths, mouse/touch/keyboard resizing, header drag reorder, hidden columns, pinning and a column toolbar. Columns narrower than the grid stretch to fill it unless they have a saved width; `fillWidth={false}` keeps exact widths.
+- A header menu to sort, pin, move, auto size, hide and (with `enableGrouping`) group and summarize. Right-click a header, use its menu button, or press Alt+Down. `enableColumnMenu={false}` removes it.
+- Controlled `columnState`/`onColumnStateChange`; state items can include `{id,width,hidden,pinned,order}`. The Columns panel reorders by dragging or with the arrow keys.
 - Pagination (`pagination`, `pageSize`, `page`, `onPageChange`, `pageSizeOptions`, `onPageSizeChange`). Pages are zero based.
 - Fixed-height detail panels, row actions, row numbers and row/cell event hooks.
 - Light/dark themes, density presets, full-viewport mode, interface string overrides and toolbar renderers.
@@ -211,7 +212,7 @@ The headless `/models` module provides `compileFilter` and `filterRows`; text, n
   pivotBy={['year']} values={[{columnId: 'sales', aggregation: 'sum'}]} />
 ```
 
-Groups expand on demand; use `expandedGroupIds` and `onExpandedGroupIdsChange` for controlled expansion. Group aggregation supports `sum`, `count`, `avg`, `min`, `max`, `first` and `last`. Grouping and aggregation are memoized independently of expansion. Tree data validates missing parents, duplicate IDs and cycles and preserves ancestors of matching filtered descendants. A quick search or column filter opens the branches that contain matches; rows you opened yourself are restored when it is cleared. `buildTree` rejects rows whose parent is missing, so list those separately. Group and pivot keys support scalar values and Dates, not arbitrary object identity.
+Add `enableGrouping` to let users group by dropping a header on the group bar and choose summaries from the header menu. Leave out `groupBy` and `aggregations` to let the grid keep them (`initialState` sets the start), or control them with `onGroupByChange` and `onAggregationsChange`. Groups expand on demand; use `expandedGroupIds` and `onExpandedGroupIdsChange` for controlled expansion. Group aggregation supports `sum`, `count`, `avg`, `min`, `max`, `first` and `last`. Grouping and aggregation are memoized independently of expansion. Tree data validates missing parents, duplicate IDs and cycles and preserves ancestors of matching filtered descendants. A quick search or column filter opens the branches that contain matches; rows you opened yourself are restored when it is cleared. `buildTree` rejects rows whose parent is missing, so list those separately. Group and pivot keys support scalar values and Dates, not arbitrary object identity.
 
 The `/models` entry also exports `groupRows`, `flattenGroups`, `pivotRows`, `buildTree`, `flattenTree`, `paginateRows`, column-state helpers and a bounded immutable-snapshot `createHistory`. The React `useGridHistory` hook provides rows and handlers that connect editing, paste and transactions to application-owned undo/redo.
 
@@ -332,6 +333,20 @@ A fill goes through the same validation as a paste and commits all cells or none
 
 </details>
 
+### Dark mode and colors
+
+`theme="dark"` is always dark and `theme="auto"` follows the system. `colors` matches the grid to your project; every color is optional, and any CSS color or variable works.
+
+```tsx
+import {palettes} from '@tablio/react/themes';
+
+<DataGrid {...props} theme="dark" colors={{primary: '#4fd6a4', secondary: '#b4d95f'}} />
+<DataGrid {...props} theme="auto" colors={{light: {primary: '#047857'}, dark: {primary: '#4fd6a4'}}} />
+<DataGrid {...props} theme="auto" colors={palettes.emerald} />
+```
+
+Colors: `primary`, `secondary`, `background`, `surface`, `header`, `text`, `headerText`, `border`, `selection`, `hover`, `danger`. Ready-made sets: `blue`, `emerald`, `violet`, `rose`, `amber`, `slate`.
+
 <details>
 <summary><b>Filter builder, conditional formatting and themes</b></summary>
 
@@ -348,7 +363,7 @@ const getCellFormat = createConditionalFormat([
 <DataGrid {...props} filterExpression={filter} getCellFormat={getCellFormat} theme="enterprise" />
 ```
 
-Use `backgroundColor` rather than `background` in cell styles. For your own theme, use the theme builder on the docs site or `createThemeCss('brand', {accent: '#7a3ff2'})` with `theme="brand"`.
+Use `backgroundColor` rather than `background` in cell styles. For your own colors, pass `colors` (see [Dark mode and colors](#dark-mode-and-colors)). For a complete theme with fonts and spacing, use the theme builder on the docs site or `createThemeCss('brand', {accent: '#7a3ff2'})` with `theme="brand"`.
 
 </details>
 
@@ -375,7 +390,7 @@ Measured in headless Chromium on an AMD Ryzen 7 7435HS laptop, median of 5 runs.
 
 - 1,000 columns mount in 44 ms and scroll horizontally at 60 FPS (column virtualization).
 - 10,000 live row updates per second keep 60 FPS.
-- The main entry point is **23.1 KB gzip** (`npm run size`).
+- The main entry point is **29.3 KB gzip** (`npm run size`).
 - CI fails a pull request that misses a budget: 10K-row render < 200 ms, scrolling ≥ 55 FPS, edit commit < 50 ms.
 
 Numbers on your hardware will differ. Run `npm run benchmark:browser` to measure them. No comparisons with other grids are published yet.
@@ -425,7 +440,7 @@ Tablio is heading for a stable 1.0. Upcoming releases focus on:
 
 - **0.3.0 — Developer experience:** this README, a deployed documentation site, a live playground, `theme="auto"` and community guidelines.
 - **0.4.0 — Performance:** published, reproducible browser and memory benchmarks, bundle-size tracking, faster sorting and variable row heights.
-- **0.5.0 — Business features:** Excel import/export, printing and PDF, a filter builder, batch editing, conditional formatting, a fill handle, row dragging and a theme builder.
+- **0.5.0 — Business features:** Excel import/export, printing and PDF, a filter builder, batch editing, conditional formatting, a fill handle, row dragging and a theme builder. 0.5.1 adds the column menu, animated column dragging and user grouping.
 - **0.6.0 and later:** headless hooks, plugins, server-side grouping and pivoting, and accessibility acceptance testing.
 
 [ROADMAP.md](ROADMAP.md) has the detailed priorities and release acceptance criteria. [feature-coverage.json](feature-coverage.json) tracks 64 provisional feature contracts, 52 of them (81.3%) implemented. Partial contracts get zero credit, and this is not a percentage of the AG Grid catalog.

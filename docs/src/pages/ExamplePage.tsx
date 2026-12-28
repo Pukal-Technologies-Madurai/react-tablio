@@ -4,15 +4,18 @@ import { examples } from '../examples/registry';
 import ExamplePreview from '../components/ExamplePreview';
 import PropsTable from '../components/PropsTable';
 import NotFound from './NotFound';
+import { packageVersion } from '../version';
+import { exampleRelease } from '../versions';
 
 export default function ExamplePage() {
   const { id } = useParams();
   const example = examples.find(item => item.id === id);
   if (!example) return <NotFound />;
+  const release = exampleRelease(example.id);
   const next = examples[(examples.indexOf(example) + 1) % examples.length];
   return <article key={example.id}>
     <div className="breadcrumb"><Link to="/">Documentation</Link><span>/</span><span>Examples</span><span>/</span><strong>{example.shortTitle}</strong></div>
-    <header className="page-heading"><div className="eyebrow">{example.category} example</div>
+    <header className="page-heading"><div className="eyebrow">{example.category} example{release && <Link className="example-release" to={`/releases/${release.version}`}>{release.version === packageVersion ? 'New in' : 'Since'} v{release.version}</Link>}</div>
       <h1>{example.title}</h1><p>{example.description}</p>
       <div className="tag-list">{example.tags.map(tag => <span key={tag}><CheckCircle2 size={13} />{tag}</span>)}</div>
     </header>

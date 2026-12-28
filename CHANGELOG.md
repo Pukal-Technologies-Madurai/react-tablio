@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.1: Column controls and colors
+
+Easier column handling, with animation throughout. Animations are off when the system asks for reduced motion.
+
+- Added a column menu: right-click a header, use its menu button, or press Alt+Down. It sorts, pins, moves, auto sizes and hides the column. `enableColumnMenu={false}` turns it off and restores the browser's own menu.
+- Dragging a header now shows the result while you drag: the other columns slide out of the way, and the grid scrolls near its edges. Escape cancels. A drag stays within its pinned section; use the menu to pin.
+- Columns now stretch to fill the grid when they are narrower than it, and row lines always reach the edge. Columns with a saved width keep it. `fillWidth={false}` restores the old layout.
+- Added `enableGrouping`: users group by dropping a header on the bar above the grid or from the menu, and choose a sum, average, minimum, maximum or count. New `onGroupByChange` and `onAggregationsChange`; `getState` includes both when it is enabled.
+- The Columns panel is new: drag to reorder, switches to show and hide, and pin buttons. It closes on Escape or a click outside, and is no longer cut off by a parent with hidden overflow.
+- Added a `colors` prop to `DataGrid` and `FilterBuilder`: `primary`, `secondary`, `background`, `surface`, `header`, `text`, `headerText`, `border`, `selection`, `hover` and `danger`. Shades you leave out are derived. Pass `{light, dark}` to give each mode its own set; it works with `theme="dark"` and `theme="auto"`.
+- Added `palettes` to `@tablio/react/themes`: six ready-made color sets, each in light and dark. Custom themes also accept `secondary`, `surface` and `danger`.
+- Fixed: in the enterprise theme, group chips had dark text on a dark background.
+- Fixed: the row count included group headings. Reordering ignored `order` set on a column definition.
+- Changed markup: `.pg-column-menu` holds a button instead of `<details>`, sort arrows are icons instead of text, and each header has a second button. Check custom CSS and tests that rely on these.
+- The main entry point grew by about 7 KB gzip.
+
 ## 0.5.0: Business features
 
 New optional entry points. Grids that do not import them do not pay for them.

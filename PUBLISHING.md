@@ -9,6 +9,14 @@
 3. Inspect `npm pack --dry-run --json` and install the tarball in a fresh React consumer. Confirm imports from `@tablio/react`, its subpaths, and `@tablio/react/style.css`.
 4. After maintainer acceptance, update `release-readiness.json`, choose the intended semver version with `npm version`, and rerun all checks against that exact version. Tag and push only after review.
 
+## Version notes and documentation
+
+Do this for every version. `npm run release:check` fails if any of it is missing.
+
+1. Add the notes to `CHANGELOG.md` under `## <version>: <title>`. The docs show them on the Release notes page.
+2. Add the new version at the top of `docs/versions.json` with its date, title and the ids of the examples it adds or changes. Those examples get a "New" label and run live on its release page.
+3. Archive the version that was latest until now: `npm run docs:archive -- <previous version> <its git tag or commit>`. This stores its docs in `docs/public/v/` for the version menu, about 1 MB each. Commit the result.
+
 ## Publish
 
 Sign in to the npm account or organization that owns the chosen package name (`npm login`, then `npm whoami`). Verify the name and permissions before publishing. Run `npm publish --access public --tag beta` for a prerelease, or without `--tag beta` for a stable version, from the package root with scripts enabled so `prepublishOnly` can enforce the gate. Check the registry page and install the published version in a fresh project. Publish the `docs/dist/` static site separately after its built version matches the package release.

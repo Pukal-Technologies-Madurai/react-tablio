@@ -3,10 +3,15 @@ import React, {
 } from 'react';
 import {buildRowModel, valueOf, windowRange, toCsv} from './core.js';
 import {compileFilter, groupRows, flattenGroups, buildTree, flattenTree, pivotRows} from './models.js';
-import {ColumnFilter, SelectionCheckbox, columnFiltersToExpression, defaultLocale, resolvedColumnState, validateColumnState, parseEditorValue, validateChangesAsync, migrateGridState, optionList} from './grid-options.js';
+import {ColumnFilter, SelectionCheckbox, columnFiltersToExpression, defaultLocale, resolvedColumnState, validateColumnState, withoutDefaultWidths, parseEditorValue, validateChangesAsync, migrateGridState, optionList} from './grid-options.js';
 import {createSizedLayout} from './row-layout.js';
 import {rangeBox, fillSeries, fillArea, inBox} from './selection.js';
 import {trackPointer} from './drag.js';
+import {slide, useBrowserLayoutEffect} from './motion.js';
+import {showOnTop} from './popup.js';
+import {ColumnMenu, ColumnPanel, Icon} from './column-ui.js';
+import {arrangeColumns, fitColumns, placeAt, screenX} from './column-layout.js';
+import {colorStyle} from './colors.js';
 import {compileColumnGroups, headerGroupRows, resolveColumnGroups} from './header-groups.js';
 export * from './core.js';
 export * from './models.js';
@@ -125,18 +130,18 @@ export function DataGrid({
   onCellEdit, onPasteCells, onEditError, ariaLabel = 'Data grid', manual = false, totalRowCount,
   columnState: controlledColumns, onColumnStateChange, showToolbar = false,
   pagination = false, pageSize: controlledPageSize, page: controlledPage, onPageChange, onPageSizeChange, pageSizeOptions,
-  groupBy = EMPTY, treeParentId, aggregations, expandedGroupIds: controlledExpanded,
+  groupBy: controlledGroupBy, onGroupByChange, treeParentId, aggregations: controlledAggregations, onAggregationsChange, enableGrouping = false, expandedGroupIds: controlledExpanded,
   onExpandedGroupIdsChange, cellSelection = false, onCellRangeChange,
   loading = false, error, onRetry, apiRef,
   virtualRowCount, getRowAt, onViewportChange,
   showQuickFilter = false, showColumnFilters = false, columnFilters: controlledFilters, onColumnFiltersChange,
   showRowNumbers = false, renderRowActions, onRowClick, onCellClick, onCellContextMenu,
   density: controlledDensity, onDensityChange, showDensitySelector = false, enableFullscreen = false,
-  localeText = EMPTY_OBJECT, theme = 'light', renderToolbar, className = '', style, initialState,
+  localeText = EMPTY_OBJECT, theme = 'light', colors, renderToolbar, className = '', style, initialState,
   getRowHeight, renderDetailPanel, detailRowHeight = 180, expandedDetailIds: controlledDetails, onExpandedDetailIdsChange,
   pinnedTopRows = EMPTY, pinnedBottomRows = EMPTY,
   columnGroups = EMPTY, openColumnGroupIds: controlledOpenGroups, onOpenColumnGroupIdsChange,
-  getCellFormat, enableFillHandle = false, onRowReorder,
+  getCellFormat, enableFillHandle = false, onRowReorder, fillWidth = true, enableColumnMenu = true,
 }) {
   const locale = useMemo(() => ({...defaultLocale, ...localeText}), [localeText]);
   const [internalDensity, setDensity] = useState(initialState?.density ?? 'comfortable');
@@ -144,6 +149,12 @@ export function DataGrid({
   const rowHeight = requestedRowHeight ?? ({compact: 28, comfortable: 36, spacious: 48}[density] ?? 36);
   const [internalPageSize, setPageSize] = useState(initialState?.pageSize ?? 100);
   const pageSize = controlledPageSize ?? internalPageSize;
+  const [internalGroupBy, setGroupBy] = useState(initialState?.groupBy ?? EMPTY);
+  const [internalAggregations, setAggregations] = useState(initialState?.aggregations ?? EMPTY_OBJECT);
+  // Grouping by the user needs every row on the client, and a tree already defines its own hierarchy.
+  const canGroup = enableGrouping && !treeParentId && virtualRowCount === undefined;
+  const groupBy = controlledGroupBy ?? (canGroup ? internalGroupBy : EMPTY);
+  const aggregations = controlledAggregations ?? (canGroup ? internalAggregations : undefined);
   const [internalQuery, setQuery] = useState(initialState?.query ?? '');
   const query = controlledQuery ?? internalQuery;
   const [internalFilters, setFilters] = useState(initialState?.columnFilters ?? EMPTY_OBJECT);
@@ -173,10 +184,10 @@ export function DataGrid({
     throw new Error('Remote virtual rows require server-side pagination/grouping');
   }
   const [internalSort, setSort] = useState(initialState?.sort ?? EMPTY);
-  const [internalColumns, setColumns] = useState(() => validateColumnState(initialState?.columns ?? EMPTY, columns));
+  const [internalColumns, setColumns] = useState(() => withoutDefaultWidths(validateColumnState(initialState?.columns ?? EMPTY, columns), columns));
   const [internalPage, setPage] = useState(initialState?.page ?? 0);
   const [internalExpanded, setExpanded] = useState(() => new Set(initialState?.expandedRowIds ?? []));
-  const [scroll, setScroll] = useState({top: 0, physicalTop: 0, left: 0, width: 800});
+  const [scroll, setScroll] = useState({top: 0, physicalTop: 0, left: 0, width: 800, measured: false});
   const [focus, setFocus] = useState({row: 0, col: 0});
   const [range, setRange] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -185,7 +196,11 @@ export function DataGrid({
   const [pasting, setPasting] = useState(false);
   const [fillPreview, setFillPreview] = useState(null), [rowDrop, setRowDrop] = useState(null), [announcement, setAnnouncement] = useState('');
   const latest = useRef(null);
-  const [headerFocus, setHeaderFocus] = useState({col: 0}), [dropTarget, setDropTarget] = useState(null);
+  const [headerFocus, setHeaderFocus] = useState({col: 0});
+  /** {id, index} while a header is dragged; index is its place among the other columns of its pinned section. */
+  const [columnDrag, setColumnDrag] = useState(null), [resizing, setResizing] = useState(null);
+  const [columnMenu, setColumnMenu] = useState({open: false, token: 0}), [columnPanel, setColumnPanel] = useState(false);
+  const ghostRef = useRef(null), groupBarRef = useRef(null), columnsButton = useRef(null), getColumnsButton = useRef(() => columnsButton.current).current, returnFocus = useRef(null), painted = useRef(null);
   const pendingHeader = useRef(false), headerRefs = useRef(new Map()), suppressClick = useRef(false);
   const groupModel = useMemo(() => compileColumnGroups(columnGroups, columns), [columnGroups, columns]);
   const [internalOpenGroups, setOpenGroups] = useState(() => new Set(initialState?.openColumnGroups ??
@@ -332,12 +347,13 @@ export function DataGrid({
   const hasToolbar = showToolbar || showQuickFilter || showDensitySelector || enableFullscreen || renderToolbar;
   const toolbarHeight = hasToolbar ? measuredToolbarHeight : 0;
   const filterHeight = showColumnFilters ? 40 : 0;
+  const groupBarHeight = canGroup ? 44 : 0;
   const headerRowCount = groupModel.depth + (showColumnFilters ? 2 : 1);
   // Two extra pixels hold the divider between a pinned section and the body.
   const pinnedHeight = size => size ? size * rowHeight + 2 : 0;
   const [fullscreenHeight, setFullscreenHeight] = useState(height);
   const effectiveHeight = fullscreen ? fullscreenHeight : height;
-  const bodyHeight = Math.max(1, effectiveHeight - rowHeight * (groupModel.depth + 1) - footerHeight - toolbarHeight - filterHeight
+  const bodyHeight = Math.max(1, effectiveHeight - rowHeight * (groupModel.depth + 1) - footerHeight - toolbarHeight - groupBarHeight - filterHeight
     - pinnedHeight(topCount) - pinnedHeight(bottomCount));
   const logicalHeight = detailLayout?.total ?? count * rowHeight;
   const physicalHeight = Math.min(logicalHeight, 8_000_000);
@@ -346,26 +362,22 @@ export function DataGrid({
     start: Math.max(0, detailLayout.indexAt(scroll.top) - Math.floor(overscan)),
     end: Math.min(count, detailLayout.indexAt(scroll.top + bodyHeight) + Math.floor(overscan) + 1),
   } : windowRange(count, scroll.top, bodyHeight, rowHeight, overscan);
+  // Before the first measurement the width is a guess, and stretching to it would make the columns jump.
+  const availableWidth = fillWidth && scroll.measured ? scroll.width : 0;
   const layout = useMemo(() => {
-    let left = 0, pinnedLeft = 0, pinnedRight = 0;
-    const items = displayColumns.map((column, index) => {
-      const width = clamp(column.width ?? 160, column.minWidth ?? 48, column.maxWidth ?? 2000);
-      const item = {column, index, left, width, pinOffset: 0};
-      left += width;
-      if (column.pinned === 'left') {item.pinOffset = pinnedLeft; pinnedLeft += width;}
-      return item;
-    });
-    for (let i = items.length - 1; i >= 0; i--) if (items[i].column.pinned === 'right') {
-      items[i].pinOffset = pinnedRight; pinnedRight += items[i].width;
-    }
-    return {items, width: left, pinnedLeft, pinnedRight};
-  }, [displayColumns]);
-  const visible = layout.items.filter(item => item.column.pinned ||
+    const defaults = new Map(allColumns.map(column => [column.id, column.width])), sized = new Map(columnState.map(item => [item.id, item.width]));
+    return fitColumns(displayColumns, availableWidth, column => !column.internal
+      // A width equal to the default counts as unset, so restored state still fills the grid.
+      && (sized.get(column.id) === undefined || (sized.get(column.id) === (defaults.get(column.id) ?? 160) && resizing !== column.id)));
+  }, [displayColumns, availableWidth, allColumns, columnState, resizing]);
+  // While a header is dragged the other columns make room for it. Indexes stay the same until the drop.
+  const view = useMemo(() => columnDrag?.index === undefined ? layout : arrangeColumns(layout, columnDrag.id, columnDrag.index), [layout, columnDrag]);
+  const visible = view.items.filter(item => item.column.pinned ||
     (item.left + item.width >= scroll.left - 160 && item.left <= scroll.left + scroll.width + 160));
-  const groupRuns = useMemo(() => headerGroupRows(layout.items, groupModel), [layout, groupModel]);
+  const groupRuns = useMemo(() => headerGroupRows(view.ordered, groupModel), [view, groupModel]);
   const syncScroll = useCallback(() => {
     const el = viewport.current;
-    if (el) setScroll({width: el.clientWidth, physicalTop: el.scrollTop,
+    if (el) setScroll({measured: true, width: el.clientWidth, physicalTop: el.scrollTop,
       top: el.scrollTop * scrollScale, left: el.scrollLeft});
   }, [scrollScale]);
   useEffect(() => {
@@ -389,7 +401,7 @@ export function DataGrid({
     const observer = new ResizeObserver(measure); observer.observe(toolbarRef.current);
     return () => observer.disconnect();
   }, [hasToolbar]);
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     const el = viewport.current;
     syncScroll();
     if (typeof ResizeObserver === 'undefined') {
@@ -468,27 +480,30 @@ export function DataGrid({
   const updateDensity = next => {if (controlledDensity === undefined) setDensity(next); onDensityChange?.(next);};
   const updatePageSize = next => {if (controlledPageSize === undefined) setPageSize(next); onPageSizeChange?.(next); resetPage();};
 
-  const changeColumn = (id, patch) => {
-    const existing = columnState.find(item => item.id === id);
-    const next = [...columnState.filter(item => item.id !== id), {id, ...existing, ...patch}];
-    if (controlledColumns === undefined) setColumns(next);
-    onColumnStateChange?.(next);
+  const commitColumns = next => {if (controlledColumns === undefined) setColumns(next); onColumnStateChange?.(next);};
+  const changeColumns = patches => {
+    const existing = new Map(columnState.map(item => [item.id, item]));
+    commitColumns([...columnState.filter(item => !(item.id in patches)),
+      ...Object.entries(patches).map(([id, patch]) => ({id, ...existing.get(id), ...patch}))]);
   };
-  const reorderColumn = (sourceId, targetId) => {
-    if (sourceId === targetId || !columns.some(column => column.id === sourceId)) return;
-    const ordered = [...columns].sort((a, b) => {
-      const stateA = columnState.find(item => item.id === a.id);
-      const stateB = columnState.find(item => item.id === b.id);
-      return (stateA?.order ?? columns.indexOf(a)) - (stateB?.order ?? columns.indexOf(b));
-    }).map(column => column.id).filter(id => id !== sourceId);
-    const targetIndex = ordered.indexOf(targetId);
-    if (targetIndex < 0) return;
-    // Land on the far side of the target, so moving to an adjacent column always changes the order.
-    const shown = id => displayColumns.findIndex(column => column.id === id);
-    ordered.splice(targetIndex + (shown(sourceId) < shown(targetId) ? 1 : 0), 0, sourceId);
-    const next = ordered.map((id, order) => ({...columnState.find(item => item.id === id), id, order}));
-    if (controlledColumns === undefined) setColumns(next);
-    onColumnStateChange?.(next);
+  const changeColumn = (id, patch) => changeColumns({[id]: patch});
+  const updateGroupBy = next => {if (controlledGroupBy === undefined) setGroupBy(next); onGroupByChange?.(next); resetPage();};
+  const updateAggregations = next => {if (controlledAggregations === undefined) setAggregations(next); onAggregationsChange?.(next);};
+  const toggleGroupBy = id => updateGroupBy(groupBy.includes(id) ? groupBy.filter(item => item !== id) : [...groupBy, id]);
+  const nameOf = id => {const column = columns.find(item => item.id === id); return column?.header ?? id;};
+  /** Every data column with its pinned section, in display order; hidden ones keep their place. */
+  const arrangedColumns = () => {
+    const states = resolvedColumnState(columns, columnState), section = {left: 0, right: 2};
+    return states.sort((a, b) => (section[a.pinned] ?? 1) - (section[b.pinned] ?? 1) || a.order - b.order);
+  };
+  const placeColumn = (id, targetId, position) => {
+    const before = arrangedColumns().map(item => item.id), ordered = before.filter(item => item !== id);
+    if (id === targetId || ordered.length === before.length || !ordered.includes(targetId)) return;
+    ordered.splice(ordered.indexOf(targetId) + (position === 'after' ? 1 : 0), 0, id);
+    if (ordered.every((item, index) => item === before[index])) return;
+    const states = new Map(columnState.map(item => [item.id, item]));
+    commitColumns(ordered.map((item, order) => ({...states.get(item), id: item, order})));
+    setAnnouncement(`${nameOf(id)} ${locale.columnMoved} ${ordered.indexOf(id) + 1}`);
   };
   const setExpandedIds = next => {
     if (controlledExpanded === undefined) setExpanded(next);
@@ -580,9 +595,7 @@ export function DataGrid({
     return true;
   };
   const setColumnState = next => {
-    const checked = validateColumnState(next, columns);
-    if (controlledColumns === undefined) setColumns(checked);
-    onColumnStateChange?.(checked);
+    commitColumns(validateColumnState(next, columns));
   };
   const autoSizeColumns = (ids = columns.map(column => column.id), sampleSize = 100) => {
     if (!Number.isInteger(sampleSize) || sampleSize < 1 || sampleSize > 1000) throw new RangeError('Auto-size sample must be 1–1000');
@@ -604,6 +617,7 @@ export function DataGrid({
   const getState = () => ({version: 2, columns: resolvedColumnState(columns, columnState), sort: [...sort],
     query, columnFilters: {...columnFilters}, page, pageSize, density, selectedIds: [...selectedIds],
     ...(groupModel.depth && {openColumnGroups: [...openGroups]}),
+    ...(canGroup && {groupBy: [...groupBy], aggregations: {...aggregations}}),
     ...(hierarchical && {expandedRowIds: expandedList()}),
     ...(renderDetailPanel && {expandedDetailIds: [...expandedDetails]})});
   const restoreState = saved => {
@@ -619,9 +633,13 @@ export function DataGrid({
     for (const ids of [state.expandedRowIds, state.expandedDetailIds]) {
       if (ids !== undefined && (!Array.isArray(ids) || ids.some(id => !['string', 'number'].includes(typeof id)))) throw new Error('Invalid saved expanded rows');
     }
+    // Checks the columns and the aggregation names without grouping any rows.
+    if (state.groupBy !== undefined || state.aggregations !== undefined) groupRows(EMPTY, columns, {groupBy: state.groupBy, aggregations: state.aggregations, getRowId});
     compileFilter(columnFiltersToExpression(state.columnFilters, columns), columns);
     setColumnState(nextColumns);
     if (controlledSort === undefined) setSort(state.sort); onSortChange?.(state.sort);
+    if (canGroup && state.groupBy) updateGroupBy([...state.groupBy]);
+    if (canGroup && state.aggregations) updateAggregations({...state.aggregations});
     updateQuery(state.query); updateFilters(state.columnFilters); updateDensity(state.density); updatePageSize(state.pageSize);
     if (controlledPage === undefined) setPage(state.page); onPageChange?.(state.page);
     updateSelection(new Set(state.selectedIds));
@@ -650,10 +668,67 @@ export function DataGrid({
     return () => {apiRef.current = null;};
   });
   const firstDataIndex = displayColumns.findIndex(column => !column.internal);
-  const resizeBy = (item, delta) => changeColumn(item.column.id, {
-    width: clamp(item.width + delta, item.column.minWidth ?? 48, item.column.maxWidth ?? 2000),
+  const resizeTo = (item, width) => {
+    const patches = {};
+    // Stretched columns before this one keep their size, so its edge stays under the pointer. Later ones take up the change.
+    for (const other of layout.items) if (other.index < item.index && other.stretched) patches[other.column.id] = {width: other.width};
+    patches[item.column.id] = {width: clamp(Math.round(width), item.column.minWidth ?? 48, item.column.maxWidth ?? 2000)};
+    changeColumns(patches);
+  };
+  const resizeBy = (item, delta) => resizeTo(item, item.width + delta);
+  const updateSort = rules => {if (controlledSort === undefined) setSort(rules); onSortChange?.(rules);};
+  const openColumnMenu = (id, anchor) => setColumnMenu(({token}) => ({open: true, token: token + 1, id, anchor}));
+  const headerCell = element => element.closest('[role=columnheader]');
+  const menuItems = () => {
+    const item = layout.items.find(entry => entry.column.id === columnMenu.id), column = item?.column;
+    if (!column) return EMPTY;
+    const {id} = column, name = column.header ?? id, rule = sort.find(entry => entry.id === id);
+    const neighbour = step => {const other = layout.items[item.index + step]; return other && !other.column.internal && (other.column.pinned ?? null) === (column.pinned ?? null) ? other.column.id : null;};
+    const pin = (side, label, icon) => ({key: `pin-${side}`, label, icon, checked: column.pinned === side, onSelect: () => changeColumn(id, {pinned: column.pinned === side ? null : side})});
+    const sortItem = (direction, label, icon) => ({key: direction, label, icon, checked: rule?.direction === direction, onSelect: () => updateSort([{id, direction}])});
+    const move = (step, label, icon) => {const target = neighbour(step); return {key: icon, label, icon, disabled: !target, onSelect: () => placeColumn(id, target, step < 0 ? 'before' : 'after')};};
+    const numeric = [column.editor, column.filterType].includes('number') || typeof valueOf(model[0] ?? EMPTY_OBJECT, column) === 'number';
+    const summary = operation => ({key: operation ?? 'none', label: locale[operation ?? 'none'], checked: aggregations?.[id] === operation, onSelect: () => {
+      const next = {...aggregations}; delete next[id];
+      updateAggregations(operation ? {...next, [id]: operation} : next);
+    }});
+    const anyHidden = columns.some(entry => columnState.find(state => state.id === entry.id)?.hidden ?? entry.hidden);
+    return [
+      ...(column.sortable === false ? [] : [sortItem('asc', locale.sortAscending, 'up'), sortItem('desc', locale.sortDescending, 'down'),
+        ...(rule ? [{key: 'clear-sort', label: locale.clearSort, icon: 'clear', onSelect: () => updateSort(sort.filter(entry => entry.id !== id))}] : [])]),
+      ...(columnFilters[id] ? [{key: 'clear-filter', label: locale.clearFilter, icon: 'clear', onSelect: () => {const next = {...columnFilters}; delete next[id]; updateFilters(next);}}] : []),
+      null,
+      ...(canGroup ? [{key: 'group', label: `${groupBy.includes(id) ? locale.ungroup : locale.groupBy} ${name}`, icon: 'group', onSelect: () => toggleGroupBy(id)},
+        {key: 'summary', label: aggregations?.[id] ? `${locale.summary}: ${locale[aggregations[id]] ?? aggregations[id]}` : locale.summary, icon: 'sum',
+          items: [...(numeric ? ['sum', 'avg', 'min', 'max'] : []), 'count', undefined].map(summary)}] : []),
+      null,
+      pin('left', locale.pinLeft, 'pinLeft'), pin('right', locale.pinRight, 'pinRight'),
+      ...(column.pinned ? [{key: 'unpin', label: locale.unpin, icon: 'clear', onSelect: () => changeColumn(id, {pinned: null})}] : []),
+      null,
+      move(-1, locale.moveLeft, 'left'), move(1, locale.moveRight, 'right'),
+      null,
+      ...(column.resizable === false ? [] : [{key: 'size', label: locale.autoSizeColumn, icon: 'size', onSelect: () => autoSizeColumns([id])}]),
+      {key: 'hide', label: locale.hideColumn, icon: 'hide', disabled: displayColumns.filter(entry => !entry.internal).length < 2, onSelect: () => changeColumn(id, {hidden: true})},
+      ...(anyHidden ? [{key: 'show-all', label: locale.showAllColumns, icon: 'columns', onSelect: showAllColumns}] : []),
+    ];
+  };
+  const showAllColumns = () => changeColumns(Object.fromEntries(columns.map(column => [column.id, {hidden: false}])));
+  const closeColumnMenu = keepFocus => {
+    setColumnMenu(current => ({...current, open: false}));
+    // The column may move or disappear with the chosen action, so its header is found again after that render.
+    if (keepFocus) returnFocus.current = {id: columnMenu.id, index: headerFocus.col};
+  };
+  useEffect(() => {
+    const target = returnFocus.current;
+    if (!target) return;
+    returnFocus.current = null;
+    const found = layout.items.findIndex(item => item.column.id === target.id);
+    focusHeader(found < 0 ? target.index : found);
   });
   const headerKeyDown = (event, item) => {
+    if (enableColumnMenu && !item.column.internal && event.altKey && event.key === 'ArrowDown') {
+      event.preventDefault(); openColumnMenu(item.column.id, headerCell(event.currentTarget)); return;
+    }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
     if (step && event.shiftKey) {if (item.column.resizable !== false) resizeBy(item, step * 10);}
@@ -724,9 +799,7 @@ export function DataGrid({
     }
   };
   const cellStyle = (item, header = false, height = rowHeight) => ({
-    position: 'absolute', width: item.width, height,
-    left: item.column.pinned === 'left' ? scroll.left + item.pinOffset
-      : item.column.pinned === 'right' ? scroll.left + scroll.width - item.pinOffset - item.width : item.left,
+    position: 'absolute', width: item.width, height, left: screenX(item, scroll) + scroll.left,
     zIndex: item.column.pinned ? 2 : 0,
     ...(item.column.pinned && {backgroundColor: header ? 'var(--pg-header)' : 'var(--pg-background)'}),
   });
@@ -863,10 +936,10 @@ export function DataGrid({
     event.preventDefault();
     dragCleanup.current?.();
     const x = event.clientX;
-    const move = pointer => changeColumn(item.column.id, {
-      width: clamp(item.width + pointer.clientX - x, item.column.minWidth ?? 48, item.column.maxWidth ?? 2000),
-    });
+    setResizing(item.column.id);
+    const move = pointer => resizeTo(item, item.width + pointer.clientX - x);
     const finish = () => {
+      setResizing(null);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', finish); window.removeEventListener('pointercancel', finish);
     };
@@ -875,37 +948,38 @@ export function DataGrid({
     dragCleanup.current = finish;
   };
   // Pointer events cover mouse, pen and touch; HTML drag events are unreliable on touch screens.
+  const ghostPoint = useRef(null);
+  const moveGhost = () => {
+    if (ghostRef.current) ghostRef.current.style.transform = `translate(${ghostPoint.current.x + 12}px, ${ghostPoint.current.y + 10}px)`;
+  };
+  useBrowserLayoutEffect(() => {if (columnDrag) {showOnTop(ghostRef.current); moveGhost();}}, [!columnDrag]);
   const startReorder = (event, item) => {
     suppressClick.current = false;
-    if (event.button !== 0 || item.column.internal || event.target.closest('.pg-resize,input')) return;
+    if (event.button !== 0 || item.column.internal || event.target.closest('.pg-resize,.pg-menu-button,input')) return;
     dragCleanup.current?.();
-    const {clientX: x, clientY: y, pointerId} = event;
-    let dragging = false, target = null;
-    const move = pointer => {
-      if (pointer.pointerId !== pointerId) return;
-      dragging ||= Math.hypot(pointer.clientX - x, pointer.clientY - y) > 6;
-      if (!dragging) return;
-      const header = document.elementFromPoint(pointer.clientX, pointer.clientY)?.closest('[data-pg-column]');
-      target = header && gridRef.current.contains(header) && header.dataset.pgColumn !== item.column.id ? header.dataset.pgColumn : null;
-      setDropTarget(target);
-    };
-    const finish = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', drop); window.removeEventListener('pointercancel', finish);
-      setDropTarget(null);
-    };
-    const drop = pointer => {
-      if (pointer.pointerId !== pointerId) return;
-      finish();
-      if (!dragging) return;
-      // The click that follows a drag must not sort the column.
-      suppressClick.current = true;
-      setTimeout(() => {suppressClick.current = false;}, 0);
-      if (target) reorderColumn(item.column.id, target);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', finish);
-    dragCleanup.current = finish;
+    const {clientX: x, clientY: y, pointerId} = event, {id} = item.column, el = viewport.current;
+    const grabbed = x - el.getBoundingClientRect().left - screenX(item, {left: el.scrollLeft, width: el.clientWidth});
+    let dragging = false, place = null;
+    dragCleanup.current = trackPointer({pointerId, viewport: el, axis: 'x',
+      onMove: pointer => {
+        dragging ||= Math.hypot(pointer.clientX - x, pointer.clientY - y) > 6;
+        if (!dragging) return false;
+        const bar = canGroup && groupBarRef.current?.getBoundingClientRect();
+        const overBar = bar && pointer.clientY >= bar.top && pointer.clientY <= bar.bottom && pointer.clientX >= bar.left && pointer.clientX <= bar.right;
+        const next = overBar ? {id, group: true} : {id, ...placeAt(layout, item, pointer.clientX - el.getBoundingClientRect().left - grabbed, {left: el.scrollLeft, width: el.clientWidth})};
+        if (!place || place.group !== next.group || place.index !== next.index) setColumnDrag(next);
+        place = next;
+        ghostPoint.current = {x: pointer.clientX, y: pointer.clientY}; moveGhost();
+      },
+      onDrop: () => {
+        if (!dragging) return;
+        // The click that follows a drag must not sort the column.
+        suppressClick.current = true;
+        setTimeout(() => {suppressClick.current = false;}, 0);
+        if (place.group) {if (!groupBy.includes(id)) toggleGroupBy(id);}
+        else if (place.target) placeColumn(id, place.target, place.position);
+      },
+      onEnd: () => setColumnDrag(null)});
   };
   const activeRow = clamp(focus.row, firstRow, lastRow);
   // Keep one reachable cell when the focused row or column is scrolled out of the DOM.
@@ -960,7 +1034,7 @@ export function DataGrid({
       else if (entry.type === 'group' && item.index === firstDataIndex) content = h('button', {
         type: 'button', tabIndex: -1, className: 'pg-group-toggle', style: {paddingLeft: 8 + entry.depth * 16},
         'aria-expanded': isExpanded(entry), onClick: toggle,
-      }, isExpanded(entry) ? '▾ ' : '▸ ', String(entry.key ?? '(empty)'), ` (${entry.rowCount})`);
+      }, h('span', {className: 'pg-chevron', 'aria-hidden': true}, '▸'), ' ', String(entry.key ?? '(empty)'), ` (${entry.rowCount})`);
       else if (isEditing) content = h(InlineEditor, {
         key: `${entry.id}:${column.id}`, row: entry.row, column, value, onError: onEditError, locale,
         // Near the bottom edge the message would be clipped, so it opens upwards.
@@ -976,13 +1050,13 @@ export function DataGrid({
         content = h('div', {className: 'pg-tree-cell', style: {paddingLeft: entry.depth * 16}},
           entry.treeChildren ? h('button', {type: 'button', tabIndex: -1, className: 'pg-group-toggle pg-tree-toggle',
             'aria-label': isExpanded(entry) ? locale.collapseRow : locale.expandRow, 'aria-expanded': isExpanded(entry), onClick: toggle,
-          }, isExpanded(entry) ? '▾' : '▸') : h('span', {className: 'pg-tree-toggle'}),
+          }, h('span', {className: 'pg-chevron', 'aria-hidden': true}, '▸')) : h('span', {className: 'pg-tree-toggle'}),
           h('div', {className: 'pg-tree-content'}, content));
       }
       return h('div', {
         role: 'gridcell', key: column.id, 'aria-colindex': item.index + 1,
         tabIndex: index === tabRow && item.index === tabCol ? 0 : -1,
-        className: `sg-cell${inRange ? ' pg-cell-selected' : ''}${inBox(fillPreview, index, item.index) ? ' pg-fill-preview' : ''}${format?.className ? ` ${format.className}` : ''}`,
+        className: `sg-cell${columnDrag?.id === column.id ? ' pg-column-dragging' : ''}${inRange ? ' pg-cell-selected' : ''}${inBox(fillPreview, index, item.index) ? ' pg-fill-preview' : ''}${format?.className ? ` ${format.className}` : ''}`,
         title: format?.title, 'aria-keyshortcuts': column.id === '__pg_drag' ? 'Alt+ArrowUp Alt+ArrowDown' : undefined,
         // Formatting cannot override the geometry, but its color replaces the pinned background.
         style: {...format?.style, ...cellStyle(item, false, rowPinned ? rowHeight : rowSize(index)),
@@ -1017,6 +1091,24 @@ export function DataGrid({
     const entry = entryAt(index);
     if (entry) visibleRows.push(renderRow(entry, index, rowOffset(index) - scroll.top + scroll.physicalTop, index + bodyAriaOffset));
   }
+  const motionKey = useMemo(() => view.ordered.map(item => `${item.column.id}:${item.column.pinned ?? ''}`).join('\n'), [view]);
+  const sortKey = `${sort.map(rule => `${rule.id}:${rule.direction}`)}|${groupBy}`;
+  useBrowserLayoutEffect(() => {
+    const now = {view, motionKey, sortKey, openIds, count, visibleRows, top: scroll.physicalTop, measured: scroll.measured}, before = painted.current;
+    painted.current = now;
+    if (!before?.measured || !scroll.measured) return;
+    const root = gridRef.current, moves = [];
+    if (before.motionKey !== motionKey) {
+      const from = new Map(before.view.items.map(item => [item.column.id, screenX(item, scroll)]));
+      const steps = view.items.map(item => {const x = from.get(item.column.id); return x === undefined ? {fade: true} : {dx: x - screenX(item, scroll)};});
+      for (const element of root.querySelectorAll('[aria-colindex]:not(.pg-header-group)')) moves.push({element, ...steps[element.getAttribute('aria-colindex') - 1]});
+    } else if (before.top === scroll.physicalTop && (before.sortKey !== sortKey || (hierarchical && before.openIds !== openIds && before.count !== count))) {
+      const from = new Map(before.visibleRows.map(row => [row.key, row.props.style.top]));
+      const steps = new Map(visibleRows.map(row => [String(row.props['data-pg-row']), from.has(row.key) ? {dy: from.get(row.key) - row.props.style.top} : {fade: true}]));
+      for (const element of viewport.current.querySelectorAll('[data-pg-row]')) moves.push({element, ...steps.get(element.dataset.pgRow)});
+    }
+    if (moves.length) slide(moves);
+  });
   const dataRowTotal = (totalRowCount ?? sourceCount) + (count - dataCount);
   const renderPinnedRows = (section, rowsToPin, firstIndex, firstAriaIndex) => rowsToPin.length > 0 &&
     h('div', {role: 'rowgroup', className: `pg-pinned-rows pg-pinned-${section}`, style: {height: pinnedHeight(rowsToPin.length)}},
@@ -1040,11 +1132,11 @@ export function DataGrid({
       })));
   };
   return h('div', {
-    ref: gridRef, className: `sg-grid pg-theme-${theme}${fullscreen ? ' pg-fullscreen' : ''} ${className}`,
-    style: {...style, height: effectiveHeight}, onPaste: pasteCells,
+    ref: gridRef, className: `sg-grid pg-theme-${theme}${fullscreen ? ' pg-fullscreen' : ''}${columnDrag ? ' pg-dragging-column' : ''} ${className}`,
+    style: {...colorStyle(colors, theme), ...style, height: effectiveHeight}, onPaste: pasteCells,
   },
   hasToolbar && h('div', {ref: toolbarRef, className: 'pg-toolbar'},
-    h('span', {'aria-live': 'polite'}, `${sourceCount.toLocaleString()} ${locale.rows}`),
+    h('span', {'aria-live': 'polite'}, `${(groupBy.length && !treeParentId ? model.length : sourceCount).toLocaleString()} ${locale.rows}`),
     selectionEnabled && h('span', {'aria-live': 'polite'}, `${selectedIds.size} ${locale.selected}`),
     showQuickFilter && h('input', {type: 'search', 'aria-label': locale.search, placeholder: locale.search, value: query,
       onChange: event => updateQuery(event.target.value)}),
@@ -1053,19 +1145,12 @@ export function DataGrid({
     renderToolbar?.({selectedIds, rowCount: sourceCount, clearFilters: () => {updateQuery(''); updateFilters({});}}),
     enableFullscreen && h('button', {type: 'button', className: 'pg-fullscreen-toggle', 'aria-pressed': fullscreen,
       onClick: () => {setFullscreenHeight(window.innerHeight); setFullscreen(value => !value);}}, fullscreen ? locale.exitFullscreen : locale.fullscreen),
-    showToolbar && h('details', {className: 'pg-column-menu'}, h('summary', null, locale.columns),
-      h('div', {className: 'pg-column-options'}, columns.map(column => {
-        const state = columnState.find(item => item.id === column.id) ?? column;
-        return h('label', {key: column.id}, h('input', {type: 'checkbox', checked: !state.hidden,
-          onChange: event => changeColumn(column.id, {hidden: !event.target.checked})}), column.header ?? column.id,
-        h('button', {type: 'button', 'aria-label': `${locale.moveLeft}: ${column.header ?? column.id}`,
-          onClick: () => {const at = displayColumns.findIndex(item => item.id === column.id); if (at > 0) reorderColumn(column.id, displayColumns[at - 1].id);}}, '←'),
-        h('select', {'aria-label': `Pin ${column.header ?? column.id}`, value: state.pinned ?? '',
-          onChange: event => changeColumn(column.id, {pinned: event.target.value || null})},
-          h('option', {value: ''}, locale.unpinned), h('option', {value: 'left'}, locale.pinLeft), h('option', {value: 'right'}, locale.pinRight)));
-      }),
-      h('button', {type: 'button', onClick: () => autoSizeColumns()}, locale.autoSize),
-      h('button', {type: 'button', onClick: () => setColumnState([])}, locale.resetColumns)))),
+    showToolbar && h('div', {className: 'pg-column-menu'}, h('button', {ref: columnsButton, type: 'button', className: 'pg-columns-button', 'aria-haspopup': 'dialog', 'aria-expanded': columnPanel,
+      onClick: () => setColumnPanel(open => !open)}, h(Icon, {name: 'columns'}), locale.columns))),
+  canGroup && h('div', {ref: groupBarRef, role: 'group', 'aria-label': locale.groupBy, className: `pg-group-bar${columnDrag ? ' pg-group-bar-ready' : ''}${columnDrag?.group ? ' pg-drop-target' : ''}`, style: {height: groupBarHeight}},
+    h(Icon, {name: 'group'}), groupBy.map(id => h('span', {key: id, className: 'pg-chip'}, nameOf(id),
+      h('button', {type: 'button', 'aria-label': `${locale.ungroup} ${nameOf(id)}`, title: locale.ungroup, onClick: () => toggleGroupBy(id)}, h(Icon, {name: 'clear'})))),
+    (!groupBy.length || columnDrag) && h('span', {className: 'pg-group-hint'}, locale.dropToGroup)),
   h('div', {className: 'pg-grid-body', role: groupBy.length || treeParentId ? 'treegrid' : 'grid', 'aria-label': ariaLabel,
     'aria-rowcount': dataRowTotal + headerRowCount + topCount + bottomCount, 'aria-colcount': displayColumns.length,
     'aria-busy': loading || pasting, 'aria-multiselectable': selectionEnabled ? selectionMode === 'multiple' : undefined},
@@ -1077,7 +1162,13 @@ export function DataGrid({
         return h('div', {role: 'columnheader', key: column.id, 'aria-colindex': item.index + 1,
           // Otherwise the resize separator's value becomes part of the announced name.
           'aria-label': column.header ?? column.id, 'data-pg-column': column.internal ? undefined : column.id,
-          className: dropTarget === column.id ? 'pg-drop-target' : undefined,
+          className: `pg-header-cell${columnDrag?.id === column.id ? ' pg-column-dragging' : ''}${resizing === column.id ? ' pg-resizing' : ''}${columnMenu.open && columnMenu.id === column.id ? ' pg-menu-open' : ''}`,
+          onContextMenu: event => {
+            if (!enableColumnMenu || column.internal || event.target.closest('input')) return;
+            event.preventDefault();
+            // The keyboard's menu key reports no usable pointer position.
+            openColumnMenu(column.id, event.button === 2 && event.clientX ? {x: event.clientX, y: event.clientY} : event.currentTarget);
+          },
           onPointerDown: event => startReorder(event, item),
           'aria-sort': rule ? (rule.direction === 'asc' ? 'ascending' : 'descending') : 'none', style: cellStyle(item, true)},
           item.index === 0 && selectionEnabled && selectionMode === 'multiple' && virtualRowCount === undefined &&
@@ -1086,7 +1177,7 @@ export function DataGrid({
           h('button', {type: 'button', className: item.index === 0 && selectionEnabled && selectionMode === 'multiple' && virtualRowCount === undefined ? 'pg-header-with-selection' : undefined,
             // aria-disabled keeps unsortable headers reachable for resizing.
             'aria-disabled': column.sortable === false || undefined, tabIndex: item.index === headerStop ? 0 : -1,
-            'aria-keyshortcuts': column.resizable === false ? undefined : 'Shift+ArrowLeft Shift+ArrowRight',
+            'aria-keyshortcuts': [column.resizable !== false && 'Shift+ArrowLeft Shift+ArrowRight', enableColumnMenu && !column.internal && 'Alt+ArrowDown'].filter(Boolean).join(' ') || undefined,
             ref: element => {if (element) headerRefs.current.set(item.index, element); else headerRefs.current.delete(item.index);},
             onFocus: () => {if (headerFocus.col !== item.index) setHeaderFocus({col: item.index});},
             onKeyDown: event => headerKeyDown(event, item),
@@ -1095,9 +1186,13 @@ export function DataGrid({
               const next = rule?.direction === 'desc' ? null : {id: column.id, direction: rule ? 'desc' : 'asc'};
               const rules = event.shiftKey ? sort.filter(s => s.id !== column.id) : [];
               if (next) rules.push(next);
-              if (controlledSort === undefined) setSort(rules);
-              onSortChange?.(rules);
-            }, 'aria-label': column.hideHeader ? column.header : undefined}, column.hideHeader ? null : column.header ?? column.id, rule ? (rule.direction === 'asc' ? ' ↑' : ' ↓') : ''),
+              updateSort(rules);
+            }, 'aria-label': column.hideHeader ? column.header : undefined}, column.hideHeader ? null : h('span', {className: 'pg-header-label'}, column.header ?? column.id),
+            canGroup && groupBy.length > 0 && aggregations?.[column.id] && h('small', {className: 'pg-header-summary'}, locale[aggregations[column.id]] ?? aggregations[column.id]),
+            column.sortable !== false && h('span', {className: `pg-sort${rule ? ` pg-sort-${rule.direction}` : ''}`}, h(Icon, {name: 'up'}), rule && sort.length > 1 && sort.indexOf(rule) + 1)),
+          enableColumnMenu && !column.internal && h('button', {type: 'button', tabIndex: -1, className: 'pg-menu-button', title: locale.columnMenu, 'aria-label': `${locale.columnMenu}: ${column.header ?? column.id}`,
+            'aria-haspopup': 'menu', 'aria-expanded': columnMenu.open && columnMenu.id === column.id,
+            onClick: event => {if (columnMenu.open && columnMenu.id === column.id) closeColumnMenu(true); else {setHeaderFocus({col: item.index}); openColumnMenu(column.id, event.currentTarget);}}}, h(Icon, {name: 'dots'})),
           column.resizable !== false && h('div', {role: 'separator', tabIndex: -1, className: 'pg-resize',
             'aria-label': `${locale.resize} ${column.header ?? column.id}`, 'aria-orientation': 'vertical',
             'aria-valuemin': column.minWidth ?? 48, 'aria-valuemax': column.maxWidth ?? 2000, 'aria-valuenow': item.width,
@@ -1125,7 +1220,18 @@ export function DataGrid({
     h('span', {'aria-live': 'polite'}, `${locale.page} ${page + 1} ${locale.of} ${pageCount}`),
     h('button', {type: 'button', disabled: page >= pageCount - 1, onClick: () => changePage(page + 1)}, locale.next),
     pageSizeOptions && h('button', {type: 'button', disabled: page >= pageCount - 1, onClick: () => changePage(pageCount - 1)}, locale.last)),
-  canReorderRows && h('span', {'aria-live': 'polite', className: 'pg-visually-hidden'}, announcement),
+  h(ColumnMenu, {open: columnMenu.open, anchor: columnMenu.anchor, token: columnMenu.token, onClose: closeColumnMenu, backLabel: locale.back,
+    label: `${locale.columnMenu}: ${nameOf(columnMenu.id)}`, items: columnMenu.open ? menuItems() : EMPTY}),
+  showToolbar && h(ColumnPanel, {open: columnPanel, anchor: getColumnsButton, locale, onMove: placeColumn,
+    onClose: keepFocus => {setColumnPanel(false); if (keepFocus) columnsButton.current?.focus();},
+    columns: columnPanel ? arrangedColumns().map((state, _, all) => ({...state, name: nameOf(state.id), locked: !state.hidden && all.filter(item => !item.hidden).length < 2})) : EMPTY,
+    onHide: (id, hidden) => changeColumn(id, {hidden}), onPin: (id, pinned) => changeColumn(id, {pinned}),
+    onRestore: () => {const saved = columnState; return () => commitColumns(saved);}},
+  h('button', {type: 'button', onClick: showAllColumns}, locale.showAllColumns),
+  h('button', {type: 'button', onClick: () => autoSizeColumns()}, locale.autoSize),
+  h('button', {type: 'button', onClick: () => setColumnState([])}, locale.resetColumns)),
+  columnDrag && h('div', {ref: ghostRef, popover: 'manual', 'aria-hidden': true, className: `pg-drag-ghost${columnDrag.group ? ' pg-ghost-group' : ''}`}, h(Icon, {name: columnDrag.group ? 'group' : 'grip'}), nameOf(columnDrag.id)),
+  h('span', {'aria-live': 'polite', className: 'pg-visually-hidden'}, announcement),
   error && h('div', {role: 'alert', className: 'pg-overlay'}, String(error.message ?? error),
     onRetry && h('button', {type: 'button', onClick: onRetry}, locale.retry)),
   !error && loading && !count && h('div', {role: 'status', className: 'pg-overlay'}, locale.loading),

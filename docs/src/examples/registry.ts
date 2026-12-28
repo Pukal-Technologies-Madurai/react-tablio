@@ -9,6 +9,7 @@ const CustomCellsExample = lazy(() => import('./CustomCellsExample'));
 const VirtualizationExample = lazy(() => import('./VirtualizationExample'));
 const RemoteExample = lazy(() => import('./RemoteExample'));
 const ControlsExample = lazy(() => import('./ControlsExample'));
+const ColorsExample = lazy(() => import('./ColorsExample'));
 const HistoryExample = lazy(() => import('./HistoryExample'));
 const DetailsExample = lazy(() => import('./DetailsExample'));
 const StateExample = lazy(() => import('./StateExample'));
@@ -31,6 +32,7 @@ import batchEditingSource from './BatchEditingExample.tsx?raw';
 import formattingSource from './FormattingExample.tsx?raw';
 import fillReorderSource from './FillReorderExample.tsx?raw';
 import controlsSource from './ControlsExample.tsx?raw';
+import colorsSource from './ColorsExample.tsx?raw';
 import historySource from './HistoryExample.tsx?raw';
 import detailsSource from './DetailsExample.tsx?raw';
 import stateSource from './StateExample.tsx?raw';
@@ -139,6 +141,17 @@ export const examples: Example[] = [
       {name: 'treeParentId / expandedGroupIds', type: 'callbacks / Set | "all"', description: 'Build and control a client tree hierarchy.'},
       {name: 'PivotGrid', type: 'rowGroupBy / pivotBy / values', description: 'Render a client pivot result with aggregations.'},
       {name: 'createFormulaEvaluator', type: '@tablio/react/formulas', description: 'Compile safe numeric formulas with references and bounded functions.'},
+    ],
+  },
+  {
+    id: 'colors', title: 'Dark mode & your colors', shortTitle: 'Dark mode & colors', category: 'Essentials',
+    description: 'Give the grid your primary, secondary and other brand colors, in light and dark. Pick a ready-made set or choose your own.',
+    tags: ['Dark mode', 'Brand colors', 'Ready-made sets'], component: ColorsExample, source: colorsSource, file: 'ColorsExample.tsx',
+    instructions: ['Pick a color set, then switch Mode between Light and Dark. Follow system uses your device setting.', 'Change Primary: selection, focus and switches follow. Change Secondary: grouped rows and chips follow.', 'Select a row, right-click a header and open Columns to see the colors in the menus.'],
+    props: [
+      {name: 'theme', type: "'light' | 'dark' | 'auto' | string", description: 'auto follows the system setting. Other built-in themes: minimal, enterprise and spreadsheet.'},
+      {name: 'colors', type: 'GridColors | { light, dark }', description: 'primary, secondary, background, surface, header, text, headerText, border, selection, hover and danger. All optional; missing shades are derived.'},
+      {name: 'palettes', type: '@tablio/react/themes', description: 'Ready-made light and dark sets: blue, emerald, violet, rose, amber and slate.'},
     ],
   },
   {
@@ -289,21 +302,24 @@ export const examples: Example[] = [
     id: 'columns', title: 'Column controls', shortTitle: 'Column controls', category: 'Interaction',
     description: 'Let users arrange their workspace. Resize, reorder, hide, and pin columns while keeping the resulting column state in React.',
     tags: ['Pinning', 'Resizing', 'Visibility'], component: ColumnsExample, source: columnsSource, file: 'ColumnsExample.tsx',
-    instructions: ['The employee column starts pinned to the left. Resize the browser to try horizontal scrolling.', 'Open Columns to change visibility, move a column left, or select a pin position.', 'Drag a header to reorder, or focus a resize handle and use the left/right arrow keys. Inspect column state to see each change.'],
+    instructions: ['The employee column starts pinned to the left. Resize the browser to try horizontal scrolling.', 'Right-click a header, or use its menu button, to sort, pin, move, auto size or hide the column. From the keyboard, press Alt+Down on a header.', 'Drag a header to a new place; the other columns make room as you go. Open Columns to reorder, hide and pin from one list.', 'Resize with the edge of a header, or press Shift+Left or Shift+Right. Inspect column state to see each change.'],
     props: [
       { name: 'columnState', type: 'GridColumnState[]', description: 'Controlled column widths, order, visibility, and pinning.' },
       { name: 'onColumnStateChange', type: '(state: GridColumnState[]) => void', description: 'Receives column changes. Store them in application state.' },
       { name: 'showToolbar', type: 'boolean', description: 'Shows the row count and built-in column controls.' },
+      { name: 'enableColumnMenu', type: 'boolean', description: 'Header menu, also opened by right-click. On by default.' },
+      { name: 'fillWidth', type: 'boolean', description: 'Stretches columns without a saved width to fill the grid. On by default.' },
     ],
   },
   {
     id: 'grouping', title: 'Grouping & aggregation', shortTitle: 'Grouping & aggregation', category: 'Advanced',
     description: 'See the bigger picture. Organize employees by department, expand groups on demand, and calculate salary totals for each team.',
     tags: ['Row groups', 'Aggregation', 'Expansion'], component: GroupingExample, source: groupingSource, file: 'GroupingExample.tsx',
-    instructions: ['Click a department to expand its employees. The group label includes its record count.', 'The Salary column shows a sum on group rows and individual salaries on employee rows.', 'Use Expand all and Collapse all to control expansion. Grouping works on the client dataset.'],
+    instructions: ['Drag a header, such as Status, onto the bar above the grid to group by it. Remove a group with its × button.', 'Right-click Salary and open Summary to switch between sum, average, minimum, maximum and count.', 'Click a group to expand it, or use Expand all and Collapse all to control expansion. Grouping works on the client dataset.'],
     props: [
-      { name: 'groupBy', type: 'string[]', description: 'Ordered column IDs used to form groups.' },
-      { name: 'aggregations', type: 'Record<string, Aggregation>', description: 'Per-column sum, count, avg, min, max, first, or last aggregation.' },
+      { name: 'enableGrouping', type: 'boolean', description: 'Lets users group and summarize from the grid. Needs client rows; not for trees.' },
+      { name: 'groupBy / onGroupByChange', type: 'string[] / callback', description: 'Ordered column IDs used to form groups. Omit groupBy to let the grid keep it.' },
+      { name: 'aggregations / onAggregationsChange', type: 'Record<string, Aggregation> / callback', description: 'Per-column sum, count, avg, min, max, first, or last aggregation.' },
       { name: 'expandedGroupIds', type: 'ReadonlySet | "all"', description: 'Controls which groups are expanded.' },
     ],
   },

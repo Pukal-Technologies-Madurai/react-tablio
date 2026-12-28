@@ -118,7 +118,7 @@ test('sorted and hierarchical grids do not move rows', async () => {
 });
 
 test('cell formats style cells without changing geometry', async () => {
-  await render(h(HistoryGrid, {columnState: [{id: 'amount', pinned: 'left'}], getCellFormat: ({columnId, value}) => columnId === 'amount' && value > 20
+  await render(h(HistoryGrid, {fillWidth: false, columnState: [{id: 'amount', pinned: 'left'}], getCellFormat: ({columnId, value}) => columnId === 'amount' && value > 20
     ? {style: {backgroundColor: 'rgb(1, 2, 3)', width: 1}, className: 'hot', title: 'High'} : undefined}));
   const hot = cell(2, 'Amount');
   assert.equal(hot.style.backgroundColor, 'rgb(1, 2, 3)'); assert.equal(hot.style.width, '160px');

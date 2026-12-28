@@ -78,10 +78,10 @@ test('column hide, pin state and keyboard resizing are controlled callbacks', as
   const unmount = await mount({showToolbar: true, onColumnStateChange: state => states.push(state)});
   await act(async () => key(document.querySelector('[role=separator]'), 'ArrowRight'));
   assert.equal(states.at(-1).find(c => c.id === 'id').width, 170);
-  const select = document.querySelector('.pg-column-options select');
-  await act(async () => {select.value = 'left'; select.dispatchEvent(new window.Event('change', {bubbles: true}));});
+  await act(async () => document.querySelector('.pg-columns-button').click());
+  await act(async () => document.querySelector('[aria-label="Pin left: id"]').click());
   assert.equal(states.at(-1).find(c => c.id === 'id').pinned, 'left');
-  await act(async () => document.querySelector('.pg-column-options input').click());
+  await act(async () => document.querySelector('.pg-column-option input').click());
   assert.equal(document.querySelectorAll('[role=columnheader]').length, 1);
   assert.equal(document.querySelector('[role=columnheader] button').textContent, 'value');
   await unmount();

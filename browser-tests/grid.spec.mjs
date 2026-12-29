@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import {scanPage} from './scan.mjs';
 
 test('native filters, eligible selection, paging and saved view work together', async ({page}) => {
   await page.goto('/');
@@ -111,7 +111,7 @@ test('mobile controls wrap, remain usable, and fullscreen exits with Escape', as
 test('built-in controls have no automated serious accessibility violations', async ({page}) => {
   await page.goto('/');
   const check = async () => {
-    const scan = await new AxeBuilder({page}).include('.sg-grid').analyze();
+    const scan = await scanPage(page, '.sg-grid');
     expect(scan.violations.filter(violation => ['serious', 'critical'].includes(violation.impact))).toEqual([]);
   };
   await check();
@@ -169,7 +169,7 @@ test('grouped headers and pinned rows stay aligned with the body while scrolling
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('.pg-pinned-bottom .sg-cell:focus')).toHaveCount(1);
   await page.screenshot({path: info.outputPath('layout.png')});
-  const scan = await new AxeBuilder({page}).include('.sg-grid').analyze();
+  const scan = await scanPage(page, '.sg-grid');
   expect(scan.violations.filter(violation => ['serious', 'critical'].includes(violation.impact))).toEqual([]);
 });
 

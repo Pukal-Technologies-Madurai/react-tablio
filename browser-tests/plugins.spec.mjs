@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import {scanPage} from './scan.mjs';
 
 const open = async (page, mode) => {await page.goto('/'); await page.getByRole('combobox', {name: 'Example'}).selectOption(mode);};
 const cell = (page, row, column) => page.locator(`.sg-viewport [data-pg-row="${row}"] [aria-colindex="${column}"]`);
@@ -15,7 +15,7 @@ test('the status bar follows the selected range and the grid keeps its height', 
   expect(Math.abs(paging.y + paging.height - (outer.y + outer.height))).toBeLessThanOrEqual(2);
   for (const theme of ['light', 'dark']) {
     if (theme === 'dark') await page.getByRole('button', {name: 'Toggle theme'}).click();
-    const {violations} = await new AxeBuilder({page}).include('.sg-grid').analyze();
+    const {violations} = await scanPage(page, '.sg-grid');
     expect(violations.filter(({impact}) => ['serious', 'critical'].includes(impact))).toEqual([]);
   }
 });

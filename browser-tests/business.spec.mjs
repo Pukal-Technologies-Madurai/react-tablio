@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import {scanPage} from './scan.mjs';
 
 test.beforeEach(async ({page}) => {
   await page.goto('/');
@@ -82,6 +82,6 @@ for (const theme of ['light', 'dark', 'minimal', 'enterprise', 'spreadsheet']) t
   await cell(page, 3, 3).click();
   await cell(page, 5, 3).hover();
   await page.screenshot({path: testInfo.outputPath(`${theme}.png`)});
-  const result = await new AxeBuilder({page}).include('.sg-grid').include('.pg-filter-builder').analyze();
+  const result = await scanPage(page, '.sg-grid', '.pg-filter-builder');
   expect(result.violations.filter(item => ['serious', 'critical'].includes(item.impact)).map(item => `${item.id}: ${item.nodes[0].html} ${item.nodes[0].failureSummary}`)).toEqual([]);
 });

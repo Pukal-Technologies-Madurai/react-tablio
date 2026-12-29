@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import {scanPage} from './scan.mjs';
 
 const open = async page => {
   await page.goto('/');
@@ -17,7 +17,7 @@ test('every palette passes axe in light and dark, with the menus open', async ({
     await page.getByRole('button', {name: 'Columns', exact: true}).click();
     // Colors are only final once the opening animation has finished.
     await page.waitForTimeout(250);
-    const scan = await new AxeBuilder({page}).include('.sg-grid').include('.pg-filter-builder').analyze();
+    const scan = await scanPage(page, '.sg-grid', '.pg-filter-builder');
     expect(scan.violations.filter(violation => ['serious', 'critical'].includes(violation.impact)), `${name} ${theme}`).toEqual([]);
     await page.keyboard.press('Escape');
   }

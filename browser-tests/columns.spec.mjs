@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import {scanPage} from './scan.mjs';
 
 const open = async page => {
   await page.goto('/');
@@ -12,7 +12,7 @@ const centre = async locator => {const box = await locator.boundingBox(); return
 const checkAxe = async page => {
   // Colors are only final once the opening animation has finished.
   await page.waitForTimeout(250);
-  const scan = await new AxeBuilder({page}).include('.sg-grid').analyze();
+  const scan = await scanPage(page, '.sg-grid');
   expect(scan.violations.filter(violation => ['serious', 'critical'].includes(violation.impact))).toEqual([]);
 };
 

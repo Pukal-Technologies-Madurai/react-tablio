@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import {scanPage} from './scan.mjs';
 
 const open = async page => {
   await page.goto('/');
@@ -24,9 +24,7 @@ test('a tree opens, edits a parent and searches using only the keyboard', async 
   await expect(nameCell(page, 'Renamed parent')).toBeFocused();
   await page.getByRole('searchbox', {name: 'Search rows'}).fill('menu 20');
   await expect(nameCell(page, 'Menu 20')).toBeVisible();
-  // Rows that just appeared fade in; contrast only counts once they are fully shown.
-  await page.evaluate(() => Promise.allSettled(document.getAnimations().map(animation => animation.finished)));
-  const results = await new AxeBuilder({page}).include('.sg-grid').analyze();
+  const results = await scanPage(page, '.sg-grid');
   expect(results.violations.filter(item => ['serious', 'critical'].includes(item.impact))).toEqual([]);
 });
 

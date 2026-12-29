@@ -3,7 +3,7 @@ export type XlsxValue = string | number | boolean | Date | null;
 export interface XlsxColumn<T> extends Column<T> {
   /** Excel number format for this column, such as `#,##0.00` or `dd/mm/yyyy`. */
   excelFormat?: string;
-  editor?: 'text' | 'number' | 'date' | 'select' | 'checkbox';
+  editor?: 'text' | 'number' | 'date' | 'select' | 'checkbox' | (string & {});
   filterType?: 'text' | 'number' | 'date' | 'select';
 }
 export interface XlsxOptions {

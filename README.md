@@ -85,13 +85,14 @@ That's a sortable, virtualized grid. Add `showToolbar`, `pagination`, `editable`
 | **Batch editing & fill** | Draft edits saved together, a fill handle that continues series, and row dragging with keyboard support. |
 | **Conditional formatting** | Rules, whole-row styles and color scales. |
 | **Export & state** | CSV export with formula-injection protection, and saved/restored view state. |
+| **Headless & plugins** | `useTablio` and smaller hooks for a table with your own markup, plus a plugin API with saved layouts and a status bar ready to use. |
 | **Accessibility** | ARIA grid roles and full keyboard navigation, scanned with axe in CI. |
 
 Everything ships as native ESM with TypeScript declarations. The headless data engine is available separately:
 
 | Entry point | Contents |
 |---|---|
-| `@tablio/react` | `DataGrid`, `RemoteDataGrid`, `PivotGrid`, `useGridHistory`, `useBatchEditing` |
+| `@tablio/react` | `DataGrid`, `RemoteDataGrid`, `PivotGrid`, `useGridHistory`, `useBatchEditing`, `columnHelper` |
 | `@tablio/react/style.css` | Grid styles and themes |
 | `@tablio/react/models` | Headless filtering, grouping, pivoting, trees, pagination and history |
 | `@tablio/react/core` | Core helpers including CSV export |
@@ -103,6 +104,8 @@ Everything ships as native ESM with TypeScript declarations. The headless data e
 | `@tablio/react/print` | `printRows`, `toPrintHtml` |
 | `@tablio/react/filters` | `FilterBuilder` |
 | `@tablio/react/formatting` | `createConditionalFormat`, `combineFormats` |
+| `@tablio/react/headless` | `useTablio`, `useSorting`, `useSelection`, `usePagination`, `useEditing`, `useVirtualization` |
+| `@tablio/react/plugins` | `definePlugin`, `persistState`, `statusBar` |
 | `@tablio/react/themes` | `palettes`, `createThemeCss`, `themeVariables` |
 
 ## Interactive examples
@@ -117,7 +120,7 @@ npm ci
 npm run dev
 ```
 
-There are also typed examples in [examples/](examples/): [basic.tsx](examples/basic.tsx), [business.tsx](examples/business.tsx), [advanced.tsx](examples/advanced.tsx) and [remote.tsx](examples/remote.tsx).
+There are also typed examples in [examples/](examples/): [basic.tsx](examples/basic.tsx), [business.tsx](examples/business.tsx), [advanced.tsx](examples/advanced.tsx), [remote.tsx](examples/remote.tsx), [headless.tsx](examples/headless.tsx) and [plugins.tsx](examples/plugins.tsx). [examples/nextjs](examples/nextjs/) is a complete Next.js app with Tailwind CSS and shadcn/ui.
 
 ## Guides
 
@@ -215,6 +218,56 @@ The headless `/models` module provides `compileFilter` and `filterRows`; text, n
 Add `enableGrouping` to let users group by dropping a header on the group bar and choose summaries from the header menu. Leave out `groupBy` and `aggregations` to let the grid keep them (`initialState` sets the start), or control them with `onGroupByChange` and `onAggregationsChange`. Groups expand on demand; use `expandedGroupIds` and `onExpandedGroupIdsChange` for controlled expansion. Group aggregation supports `sum`, `count`, `avg`, `min`, `max`, `first` and `last`. Grouping and aggregation are memoized independently of expansion. Tree data validates missing parents, duplicate IDs and cycles and preserves ancestors of matching filtered descendants. A quick search or column filter opens the branches that contain matches; rows you opened yourself are restored when it is cleared. `buildTree` rejects rows whose parent is missing, so list those separately. Group and pivot keys support scalar values and Dates, not arbitrary object identity.
 
 The `/models` entry also exports `groupRows`, `flattenGroups`, `pivotRows`, `buildTree`, `flattenTree`, `paginateRows`, column-state helpers and a bounded immutable-snapshot `createHistory`. The React `useGridHistory` hook provides rows and handlers that connect editing, paste and transactions to application-owned undo/redo.
+
+</details>
+
+<details>
+<summary><b>Your own markup: headless hooks</b></summary>
+
+```tsx
+import {columnHelper, useTablio} from '@tablio/react/headless';
+
+const column = columnHelper<Employee>();
+const columns = [
+  column.field('name', {header: 'Name'}),
+  column.field('salary', {header: 'Salary', format: value => value.toFixed(2)}), // value is a number
+];
+
+function Employees({rows}: {rows: Employee[]}) {
+  const table = useTablio({rows, columns, sorting: true, filtering: true, pagination: true});
+  return <table>
+    <thead><tr>{table.headers.map(header => <th key={header.id} {...header.getHeaderProps()}>
+      <button {...header.getSortProps()}>{header.content}</button></th>)}</tr></thead>
+    <tbody>{table.rows.map(row => <tr key={row.id}>
+      {row.getCells().map(cell => <td key={cell.id}>{cell.content}</td>)}</tr>)}</tbody>
+  </table>;
+}
+```
+
+Each feature is off until you pass `true` or options. Options can hand its state to your app, for example `sorting: {sort, onSortChange}`. For server data, pass `manual` and `rowCount`. Rows need an `id`, or pass `getRowId`. You supply the table's keyboard behavior and accessible names.
+
+Pass child components the row or cell they show, not the whole `table`: React's development build compares every prop, which is slow when one holds all rows.
+
+</details>
+
+<details>
+<summary><b>Plugins and reusable editors</b></summary>
+
+```tsx
+import {definePlugin, persistState, statusBar} from '@tablio/react/plugins';
+
+const rowTools = definePlugin<Employee>({
+  name: 'row-tools',
+  getMenuItems: ({api}) => [{key: 'csv', label: 'Export', onSelect: () => save(api.exportCsv())}],
+  onCellKeyDown(event, {rowId}) {if (event.key === 'Delete') {event.preventDefault(); remove(rowId);}},
+});
+const plugins = [persistState({key: 'employees'}), statusBar(), rowTools];
+const editors = {stars: StarsEditor}; // used by {id: 'rating', editable: true, editor: 'stars'}
+
+<DataGrid {...props} plugins={plugins} editors={editors} cellSelection />
+```
+
+Create plugins outside the component or memoize them, as with `columns`. A plugin's `setup` runs once per `name`. `persistState` does not store the selection, the page or open rows.
 
 </details>
 
@@ -378,19 +431,19 @@ The `/core` module includes CSV export with formula protection on by default. In
 
 ## Performance
 
-Measured in headless Chromium on an AMD Ryzen 7 7435HS laptop, median of 5 runs. Full method and environment: [BENCHMARKS.md](BENCHMARKS.md).
+Version 0.6.0, measured in headless Chromium on an AMD Ryzen 7 7435HS laptop, median of 5 runs. Full method and environment: [BENCHMARKS.md](BENCHMARKS.md).
 
 | Benchmark | 10K rows | 100K rows | 1M rows |
 |---|---|---|---|
-| Initial render | 35 ms | 42 ms | — |
-| Sort | 28 ms | 44 ms | 411 ms |
-| Quick search | 27 ms | 52 ms | 554 ms |
+| Initial render | 85 ms | 98 ms | — |
+| Sort | 42 ms | 99 ms | 871 ms |
+| Quick search | 32 ms | 123 ms | 957 ms |
 | Scrolling | — | 60 FPS | 60 FPS |
 | Cell edit commit | — | 33 ms | — |
 
-- 1,000 columns mount in 44 ms and scroll horizontally at 60 FPS (column virtualization).
+- 1,000 columns mount in 90 ms and scroll horizontally at 60 FPS (column virtualization).
 - 10,000 live row updates per second keep 60 FPS.
-- The main entry point is **29.3 KB gzip** (`npm run size`).
+- The main entry point is **34.3 KB gzip** (`npm run size`).
 - CI fails a pull request that misses a budget: 10K-row render < 200 ms, scrolling ≥ 55 FPS, edit commit < 50 ms.
 
 Numbers on your hardware will differ. Run `npm run benchmark:browser` to measure them. No comparisons with other grids are published yet.
@@ -399,7 +452,7 @@ Numbers on your hardware will differ. Run `npm run benchmark:browser` to measure
 
 | | React Tablio | TanStack Table | AG Grid | React Data Grid |
 |---|---|---|---|---|
-| Approach | Ready-made grid component + headless models | Headless (you build the UI) | Ready-made grid component | Ready-made grid component |
+| Approach | Ready-made grid component, or headless hooks | Headless (you build the UI) | Ready-made grid component | Ready-made grid component |
 | License | MIT | MIT | MIT Community + commercial Enterprise | MIT |
 | Grouping, trees and pivots | Included | Grouping included; you render it | In Enterprise | Grouping included |
 | Remote block loading | Included | You build it | Server-side row model in Enterprise | You build it |
@@ -441,7 +494,8 @@ Tablio is heading for a stable 1.0. Upcoming releases focus on:
 - **0.3.0 — Developer experience:** this README, a deployed documentation site, a live playground, `theme="auto"` and community guidelines.
 - **0.4.0 — Performance:** published, reproducible browser and memory benchmarks, bundle-size tracking, faster sorting and variable row heights.
 - **0.5.0 — Business features:** Excel import/export, printing and PDF, a filter builder, batch editing, conditional formatting, a fill handle, row dragging and a theme builder. 0.5.1 adds the column menu, animated column dragging and user grouping.
-- **0.6.0 and later:** headless hooks, plugins, server-side grouping and pivoting, and accessibility acceptance testing.
+- **0.6.0 — Architecture:** headless hooks, plugins, custom rendering, reusable editors, and examples for Next.js, Tailwind CSS and shadcn/ui.
+- **0.7.0 and later:** server-side grouping, pivoting and tree data, live updates, and accessibility acceptance testing.
 
 [ROADMAP.md](ROADMAP.md) has the detailed priorities and release acceptance criteria. [feature-coverage.json](feature-coverage.json) tracks 64 provisional feature contracts, 52 of them (81.3%) implemented. Partial contracts get zero credit, and this is not a percentage of the AG Grid catalog.
 

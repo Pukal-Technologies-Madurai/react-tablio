@@ -44,14 +44,15 @@ export default async function Page() {
   const rows = await fetchPeople();
   return <PeopleGrid rows={rows} />;
 }`;
-const typed = `import type { GridColumn, GridApi, GridState } from '${packageName}';
+const typed = `import { columnHelper, type GridApi, type GridState } from '${packageName}';
 
-// Column ids and row values are checked against your row type.
-const columns: GridColumn<Person>[] = [
-  { id: 'name', header: 'Name', editable: true,
-    validate: value => String(value).length ? null : 'Required' },
-  { id: 'salary', header: 'Salary', editor: 'number',
-    format: value => \`$\${Number(value).toLocaleString()}\` },
+// Field names are checked, and each callback knows the type of its value.
+const column = columnHelper<Person>();
+const columns = [
+  column.field('name', { header: 'Name', editable: true,
+    validate: value => value.length ? null : 'Required' }),
+  column.field('salary', { header: 'Salary', editor: 'number',
+    format: value => \`$\${value.toLocaleString()}\` }),
 ];
 const apiRef = useRef<GridApi | null>(null);
 const saved: GridState | undefined = apiRef.current?.getState();`;
@@ -89,8 +90,9 @@ export default function GettingStarted() {
       <CodeBlock code={nextLayout} title="app/layout.tsx" />
       <CodeBlock code={nextPage} title="app/people/PeopleGrid.tsx" />
       <CodeBlock code={nextServer} title="app/people/page.tsx" />
+      <p>See <Link to="/integrations">Next.js, Tailwind &amp; shadcn/ui</Link> for a complete app.</p>
       <p>The grid renders on the server too. Rows appear in the first HTML response and become interactive after hydration.</p></section>
-    <section className="doc-section" id="typescript"><h2>TypeScript</h2><p>Types ship with the package, so there is nothing extra to install. Type columns with your row type to check ids, editors and callbacks.</p>
+    <section className="doc-section" id="typescript"><h2>TypeScript</h2><p>Types ship with the package, so there is nothing extra to install. Build columns with <code>columnHelper</code>, or type a plain array as <code>GridColumn&lt;Person&gt;[]</code>.</p>
       <CodeBlock code={typed} title="types.ts" />
       <p>TypeScript 5 or later with <code>"moduleResolution": "bundler"</code> or <code>"nodenext"</code> resolves the subpath entry points such as <code>{packageName}/charts</code>.</p></section>
     <section className="doc-section" id="stable-inputs"><h2>Good to know</h2><ul className="prose-list">

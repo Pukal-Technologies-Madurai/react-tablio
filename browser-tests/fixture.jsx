@@ -7,6 +7,8 @@ import {createConditionalFormat} from '../src/formatting.js';
 import {toXlsx, readXlsx} from '../src/excel.js';
 import {printRows} from '../src/print.js';
 import {palettes} from '../src/themes.js';
+import {persistState, statusBar} from '../src/plugins.js';
+import {useTablio, useVirtualization} from '../src/headless.js';
 import '../src/style.css';
 
 const rows = Array.from({length: 120}, (_, id) => ({id: id + 1, name: `Person ${String(id + 1).padStart(3, '0')}`, team: id % 2 ? 'Engineering' : 'Design', amount: (id + 1) * 10}));
@@ -94,6 +96,25 @@ function ColumnsGrid({theme}) {
   </div>;
 }
 
+const pluginRows = Array.from({length: 200}, (_, index) => ({id: index + 1, name: `Item ${index + 1}`, score: index % 100}));
+const pluginColumns = [{id: 'name', header: 'Name', width: 200}, {id: 'score', header: 'Score', width: 160, editable: true, editor: 'range'}];
+const plugins = [persistState({key: 'fixture-view'}), statusBar()];
+const editors = {range: ({value, onChange, onCommit, label}) => <input type="range" autoFocus min={0} max={100} aria-label={label} value={value}
+  onChange={event => onChange(Number(event.target.value))} onKeyDown={event => {if (event.key === 'Enter') onCommit();}} />};
+function PluginsGrid({theme}) {
+  const [rows, setRows] = useState(pluginRows);
+  return <DataGrid rows={rows} columns={pluginColumns} getRowId={getRowId} theme={theme} plugins={plugins} editors={editors} cellSelection pagination pageSize={50} height={400} ariaLabel="Plugin grid"
+    onCellEdit={({id, columnId, value}) => setRows(all => all.map(row => row.id === id ? {...row, [columnId]: value} : row))} />;
+}
+const listRows = Array.from({length: 1_000_000}, (_, index) => ({id: index}));
+const listColumns = [{id: 'id', header: 'ID', sortable: true}];
+function HeadlessList() {
+  const table = useTablio({rows: listRows, columns: listColumns, sorting: true}), list = useVirtualization({count: table.rows.length, rowHeight: 30});
+  return <><button onClick={() => list.scrollToIndex(999_999)}>Last row</button><button onClick={() => list.scrollToIndex(0)}>First row</button>
+    <button {...table.headers[0].getSortProps()}>Sort {table.headers[0].direction}</button>
+    <div {...list.containerProps} data-testid="list" tabIndex={0} style={{...list.containerProps.style, height: 300}}><div style={{height: list.totalHeight}}>
+      {list.items.map(({index, top, height}) => <div key={index} className="list-item" style={{position: 'absolute', top, height}}>Row {table.rows[index].id}</div>)}</div></div></>;
+}
 function ColorsGrid() {
   const [theme, setTheme] = useState('light'), [name, setName] = useState('emerald');
   return <>
@@ -116,7 +137,7 @@ function App() {
   const largeRows = useMemo(() => mode === 'scale' ? Array.from({length: 100000}, (_, id) => ({id: id + 1, name: `Record ${id + 1}`, team: 'Engineering', amount: 100000 - id})) : [], [mode]);
   return <main><h1>React Tablio release validation</h1>
     <nav aria-label="Fixture controls">
-      <label>Example <select value={mode} onChange={event => {setMode(event.target.value); setQuery('');}}><option value="controls">Controls</option><option value="details">Details</option><option value="scale">100k rows</option><option value="layout">Layout</option><option value="menu">Menu</option><option value="business">Business</option><option value="colors">Colors</option><option value="columns">Columns</option></select></label>
+      <label>Example <select value={mode} onChange={event => {setMode(event.target.value); setQuery('');}}><option value="controls">Controls</option><option value="details">Details</option><option value="scale">100k rows</option><option value="layout">Layout</option><option value="menu">Menu</option><option value="business">Business</option><option value="colors">Colors</option><option value="columns">Columns</option><option value="plugins">Plugins</option><option value="headless">Headless</option></select></label>
       <button onClick={history.undo} disabled={!history.canUndo}>Undo</button><button onClick={history.redo} disabled={!history.canRedo}>Redo</button>
       <button onClick={() => setSnapshot(JSON.parse(JSON.stringify(api.current.getState())))}>Save view</button>
       <button disabled={!snapshot} onClick={() => api.current.restoreState(snapshot)}>Restore view</button>
@@ -124,7 +145,7 @@ function App() {
       <button onClick={() => api.current.autoSizeColumns()}>Auto size</button>
       <button onClick={() => api.current.scrollToRow(99999)}>Last record</button>
     </nav>
-    {mode === 'layout' ? <LayoutGrid theme={theme} /> : mode === 'menu' ? <MenuGrid /> : mode === 'business' ? <BusinessGrid /> : mode === 'columns' ? <ColumnsGrid theme={theme} /> : mode === 'colors' ? <ColorsGrid /> : <DataGrid key={mode} rows={mode === 'scale' ? largeRows : history.rows} columns={columns} getRowId={getRowId}
+    {mode === 'layout' ? <LayoutGrid theme={theme} /> : mode === 'menu' ? <MenuGrid /> : mode === 'business' ? <BusinessGrid /> : mode === 'columns' ? <ColumnsGrid theme={theme} /> : mode === 'plugins' ? <PluginsGrid theme={theme} /> : mode === 'headless' ? <HeadlessList /> : mode === 'colors' ? <ColorsGrid /> : <DataGrid key={mode} rows={mode === 'scale' ? largeRows : history.rows} columns={columns} getRowId={getRowId}
       apiRef={api} height={580} ariaLabel="Release grid" showToolbar showQuickFilter query={query} onQueryChange={setQuery}
       showColumnFilters={mode !== 'scale'} enableRowSelection showDensitySelector enableFullscreen theme={theme}
       pagination={mode !== 'scale'} pageSizeOptions={mode !== 'scale' ? [5, 10, 25] : undefined} initialState={{pageSize: 5}}

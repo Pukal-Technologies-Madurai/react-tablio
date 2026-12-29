@@ -1,6 +1,6 @@
 {
   "name": "@tablio/react",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Virtualized React data grid with editing, grouping, pivot tables, remote loading, Web Workers and optional charts. React 18/19, TypeScript, MIT.",
   "keywords": [
     "react",
@@ -22,7 +22,8 @@
     "filtering",
     "sorting",
     "excel-export",
-    "excel-import"
+    "excel-import",
+    "headless-table"
   ],
   "type": "module",
   "main": "./src/index.js",
@@ -73,6 +74,14 @@
       "types": "./src/formatting.d.ts",
       "default": "./src/formatting.js"
     },
+    "./headless": {
+      "types": "./src/headless.d.ts",
+      "default": "./src/headless.js"
+    },
+    "./plugins": {
+      "types": "./src/plugins.d.ts",
+      "default": "./src/plugins.js"
+    },
     "./themes": {
       "types": "./src/themes.d.ts",
       "default": "./src/themes.js"
@@ -98,7 +107,7 @@
     "test:compatibility": "node scripts/compatibility.mjs",
     "release:check": "npm test && npm run typecheck && npm --prefix docs test && npm --prefix docs run build && node scripts/release-check.mjs",
     "test:react": "node test/react.integration.mjs",
-    "typecheck": "tsc --noEmit --strict --module nodenext --moduleResolution nodenext --target es2022 src/index.d.ts src/charts.d.ts src/datasource.d.ts src/worker.d.ts src/formulas.d.ts src/excel.d.ts src/print.d.ts src/filters.d.ts src/formatting.d.ts src/themes.d.ts --jsx react-jsx examples/basic.tsx examples/remote.tsx examples/advanced.tsx examples/business.tsx",
+    "typecheck": "tsc --noEmit --strict --module nodenext --moduleResolution nodenext --target es2022 src/index.d.ts src/charts.d.ts src/datasource.d.ts src/worker.d.ts src/formulas.d.ts src/excel.d.ts src/print.d.ts src/filters.d.ts src/formatting.d.ts src/themes.d.ts src/headless.d.ts src/plugins.d.ts --jsx react-jsx examples/basic.tsx examples/remote.tsx examples/advanced.tsx examples/business.tsx examples/headless.tsx examples/plugins.tsx",
     "benchmark:browser": "node benchmarks/run-browser.mjs",
     "docs:archive": "node docs/scripts/archive-version.mjs",
     "size": "node scripts/bundle-size.mjs"

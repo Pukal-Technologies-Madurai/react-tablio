@@ -1,7 +1,7 @@
 {
   "environment": {
-    "package": "@tablio/react@0.4.0",
-    "date": "2026-12-18T11:54:33.446Z",
+    "package": "@tablio/react@0.6.0",
+    "date": "2026-12-29T17:19:56.786Z",
     "mode": "full",
     "runsPerScenario": 5,
     "browser": "Chromium 160.0.8195.19 (headless, Playwright)",
@@ -17,111 +17,111 @@
       "scenario": "render",
       "rows": 1000,
       "runs": 5,
-      "ms": 41.6,
-      "commitMs": 33.4,
+      "ms": 79.9,
+      "commitMs": 67.3,
       "domRows": 21,
       "spread": [
-        33,
-        44.5
+        76.6,
+        81.5
       ]
     },
     {
       "scenario": "render",
       "rows": 10000,
       "runs": 5,
-      "ms": 35.3,
-      "commitMs": 27,
+      "ms": 85.4,
+      "commitMs": 71.9,
       "domRows": 21,
       "spread": [
-        33.7,
-        55.4
+        82.8,
+        87
       ]
     },
     {
       "scenario": "render",
       "rows": 100000,
       "runs": 5,
-      "ms": 42.3,
-      "commitMs": 34.3,
+      "ms": 98.1,
+      "commitMs": 85,
       "domRows": 21,
       "spread": [
-        39.4,
-        75
+        88.4,
+        106.7
       ]
     },
     {
       "scenario": "sort",
       "rows": 10000,
       "runs": 5,
-      "ms": 27.5,
-      "ascMs": 20.9,
-      "descMs": 34.1,
+      "ms": 41.5,
+      "ascMs": 43.3,
+      "descMs": 39.7,
       "spread": [
-        26.05,
-        33.25
+        38.95,
+        43.1
       ]
     },
     {
       "scenario": "sort",
       "rows": 100000,
       "runs": 5,
-      "ms": 44.4,
-      "ascMs": 37.8,
-      "descMs": 51,
+      "ms": 98.7,
+      "ascMs": 104,
+      "descMs": 93.4,
       "spread": [
-        42.3,
-        52.35
+        93.95,
+        104
       ]
     },
     {
       "scenario": "sort",
       "rows": 1000000,
       "runs": 5,
-      "ms": 411.15,
-      "ascMs": 372.5,
-      "descMs": 449.8,
+      "ms": 871.15,
+      "ascMs": 825.4,
+      "descMs": 916.9,
       "spread": [
-        384.35,
-        524.15
+        833.35,
+        886.45
       ]
     },
     {
       "scenario": "filter",
       "rows": 10000,
       "runs": 5,
-      "ms": 27.2,
-      "narrowMs": 21.8,
-      "broadMs": 32.6,
-      "clearMs": 33.7,
-      "spread": [
-        24.65,
-        30.45
-      ]
-    },
-    {
-      "scenario": "filter",
-      "rows": 100000,
-      "runs": 5,
-      "ms": 52.15,
-      "narrowMs": 53.4,
-      "broadMs": 50.9,
+      "ms": 31.6,
+      "narrowMs": 29.5,
+      "broadMs": 33.7,
       "clearMs": 32.3,
       "spread": [
-        46.6,
-        62.3
+        30.75,
+        33.6
+      ]
+    },
+    {
+      "scenario": "filter",
+      "rows": 100000,
+      "runs": 5,
+      "ms": 123.15,
+      "narrowMs": 113.1,
+      "broadMs": 133.2,
+      "clearMs": 32.2,
+      "spread": [
+        113.2,
+        126.15
       ]
     },
     {
       "scenario": "filter",
       "rows": 1000000,
       "runs": 5,
-      "ms": 554.45,
-      "narrowMs": 508.2,
-      "broadMs": 600.7,
-      "clearMs": 32.2,
+      "ms": 957.3,
+      "narrowMs": 914.2,
+      "broadMs": 1000.4,
+      "clearMs": 29.1,
       "spread": [
-        363.65,
-        724.1
+        918.6,
+        991.55
       ]
     },
     {
@@ -147,12 +147,12 @@
       "scenario": "scroll",
       "rows": 1000000,
       "runs": 5,
-      "ms": 16.8,
+      "ms": 16.7,
       "fps": 60,
       "frameMs": {
         "mean": 16.67,
         "p50": 16.7,
-        "p95": 16.8,
+        "p95": 16.7,
         "max": 16.8
       },
       "longFrames": 0,
@@ -166,22 +166,22 @@
       "scenario": "edit",
       "rows": 100000,
       "runs": 5,
-      "ms": 32.9,
+      "ms": 32.6,
       "openMs": {
-        "mean": 16.81,
-        "p50": 17,
-        "p95": 18.6,
-        "max": 18.6
+        "mean": 16.88,
+        "p50": 17.2,
+        "p95": 18.1,
+        "max": 18.1
       },
       "commitMs": {
-        "mean": 33.2,
-        "p50": 32.9,
-        "p95": 38.8,
-        "max": 38.8
+        "mean": 33.65,
+        "p50": 32.6,
+        "p95": 42.4,
+        "max": 42.4
       },
       "spread": [
-        32.7,
-        33.2
+        32.3,
+        33.3
       ]
     },
     {
@@ -189,13 +189,13 @@
       "rows": 10000,
       "rate": 100,
       "runs": 5,
-      "ms": 3.4,
+      "ms": 5.1,
       "updatesPerSecond": 100,
       "commitMs": {
-        "mean": 2.01,
-        "p50": 1.8,
-        "p95": 3.4,
-        "max": 4.1
+        "mean": 3.51,
+        "p50": 3.6,
+        "p95": 5.1,
+        "max": 5.6
       },
       "fps": 60,
       "frameMs": {
@@ -205,10 +205,10 @@
         "max": 16.8
       },
       "longFrames": 0,
-      "frames": 189,
+      "frames": 187,
       "spread": [
-        2.9,
-        4
+        4.7,
+        5.4
       ]
     },
     {
@@ -216,13 +216,13 @@
       "rows": 10000,
       "rate": 1000,
       "runs": 5,
-      "ms": 3.5,
+      "ms": 5,
       "updatesPerSecond": 1000,
       "commitMs": {
-        "mean": 1.99,
-        "p50": 1.9,
-        "p95": 3.5,
-        "max": 4
+        "mean": 3.62,
+        "p50": 3.6,
+        "p95": 5,
+        "max": 6.7
       },
       "fps": 60,
       "frameMs": {
@@ -232,10 +232,10 @@
         "max": 16.8
       },
       "longFrames": 0,
-      "frames": 186,
+      "frames": 185,
       "spread": [
-        2.7,
-        4
+        4.7,
+        5.2
       ]
     },
     {
@@ -243,13 +243,13 @@
       "rows": 10000,
       "rate": 10000,
       "runs": 5,
-      "ms": 3.6,
+      "ms": 5,
       "updatesPerSecond": 10000,
       "commitMs": {
-        "mean": 2.06,
-        "p50": 1.8,
-        "p95": 3.6,
-        "max": 5
+        "mean": 3.6,
+        "p50": 3.6,
+        "p95": 5,
+        "max": 5.1
       },
       "fps": 60,
       "frameMs": {
@@ -259,10 +259,10 @@
         "max": 16.8
       },
       "longFrames": 0,
-      "frames": 185,
+      "frames": 187,
       "spread": [
-        3.4,
-        3.7
+        4.8,
+        5.5
       ]
     },
     {
@@ -270,9 +270,31 @@
       "rows": 1000,
       "cols": 100,
       "runs": 5,
-      "ms": 40.9,
-      "mountMs": 40.9,
+      "ms": 86.1,
+      "mountMs": 86.1,
       "domCells": 14,
+      "fps": 60,
+      "frameMs": {
+        "mean": 16.67,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8
+      },
+      "longFrames": 0,
+      "frames": 180,
+      "spread": [
+        82,
+        96.2
+      ]
+    },
+    {
+      "scenario": "hscroll",
+      "rows": 1000,
+      "cols": 500,
+      "runs": 5,
+      "ms": 93.2,
+      "mountMs": 93.2,
+      "domCells": 16,
       "fps": 60,
       "frameMs": {
         "mean": 16.67,
@@ -283,30 +305,8 @@
       "longFrames": 0,
       "frames": 180,
       "spread": [
-        40,
-        53.1
-      ]
-    },
-    {
-      "scenario": "hscroll",
-      "rows": 1000,
-      "cols": 500,
-      "runs": 5,
-      "ms": 43.5,
-      "mountMs": 43.5,
-      "domCells": 16,
-      "fps": 60,
-      "frameMs": {
-        "mean": 16.67,
-        "p50": 16.7,
-        "p95": 16.8,
-        "max": 16.8
-      },
-      "longFrames": 0,
-      "frames": 180,
-      "spread": [
-        41.6,
-        44.9
+        83.2,
+        101
       ]
     },
     {
@@ -314,57 +314,57 @@
       "rows": 1000,
       "cols": 1000,
       "runs": 5,
-      "ms": 44.4,
-      "mountMs": 44.4,
+      "ms": 89.7,
+      "mountMs": 89.7,
       "domCells": 16,
       "fps": 60,
       "frameMs": {
         "mean": 16.67,
         "p50": 16.7,
-        "p95": 16.8,
+        "p95": 16.7,
         "max": 16.8
       },
       "longFrames": 0,
       "frames": 180,
       "spread": [
-        43.6,
-        45.2
+        88.3,
+        104.9
       ]
     },
     {
       "scenario": "memory",
       "rows": 100000,
       "runs": 1,
-      "ms": 10.7,
-      "heapMB": 10.7,
-      "totalHeapMB": 12.2
+      "ms": 11.1,
+      "heapMB": 11.1,
+      "totalHeapMB": 12.6
     },
     {
       "scenario": "worker",
       "rows": 100000,
       "runs": 5,
-      "ms": 205.8,
-      "mainThreadMs": 35.4,
-      "workerMs": 205.8,
-      "mainThreadLongestFrameMs": 33.2,
-      "workerLongestFrameMs": 16.8,
+      "ms": 260,
+      "mainThreadMs": 53.9,
+      "workerMs": 260,
+      "mainThreadLongestFrameMs": 50,
+      "workerLongestFrameMs": 33.4,
       "spread": [
-        170.7,
-        258.9
+        248.9,
+        314.9
       ]
     },
     {
       "scenario": "worker",
       "rows": 1000000,
       "runs": 5,
-      "ms": 2191.1,
-      "mainThreadMs": 587.6,
-      "workerMs": 2191.1,
-      "mainThreadLongestFrameMs": 583.4,
-      "workerLongestFrameMs": 350.1,
+      "ms": 2991.9,
+      "mainThreadMs": 848.2,
+      "workerMs": 2991.9,
+      "mainThreadLongestFrameMs": 850,
+      "workerLongestFrameMs": 550,
       "spread": [
-        2075.6,
-        2525.8
+        2944.5,
+        3202.1
       ]
     }
   ],
@@ -375,7 +375,7 @@
       "rows": 10000,
       "metric": "ms",
       "max": 200,
-      "value": 35.3,
+      "value": 85.4,
       "pass": true
     },
     {
@@ -393,7 +393,7 @@
       "rows": 100000,
       "metric": "commitMs.p50",
       "max": 50,
-      "value": 32.9,
+      "value": 32.6,
       "pass": true
     }
   ]

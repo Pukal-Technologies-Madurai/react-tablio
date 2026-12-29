@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0: Headless hooks and plugins
+
+Nothing you use today changes: every import and prop works as before.
+
+- Added `@tablio/react/headless`: `useTablio` gives you sorting, search, filters, grouping, paging, selection and editing for a table with your own markup. `useSorting`, `useSelection`, `usePagination`, `useEditing` and `useVirtualization` also work alone.
+- Added `plugins` to `DataGrid`. A plugin can change columns, add editors, formatting, menu entries, toolbar and footer content, handle keys, and react to state changes.
+- Added `@tablio/react/plugins`: `persistState` remembers the view in localStorage, `statusBar` shows the count, sum and average of the selected cells, and `definePlugin` types your own.
+- Added `columnHelper<T>()`: field names are checked, and `render`, `format` and `validate` know the type of their value.
+- Added `editors`: register an editor once and use it by name in any column. What it passes to `onChange` is saved as it is.
+- Added `renderHeader` for columns, and `renderPagination`, `renderNoRows`, `renderLoading` and `renderError` for the grid.
+- Next.js: components and hooks are marked with `'use client'`, so server components can import the package and use its pure functions.
+- Added a Next.js example app with Tailwind CSS and shadcn/ui, in `examples/nextjs`.
+- Inside the package, the grid is now split into small modules: `core`, `hooks`, `grid` and `components`. Only the documented entry points are public.
+- The main entry point grew by about 4 KB gzip.
+
 ## 0.5.1: Column controls and colors
 
 Easier column handling, with animation throughout. Animations are off when the system asks for reduced motion.

@@ -37,8 +37,12 @@ npm run dev
 
 | Path | What lives there |
 |---|---|
-| `src/index.js` | `DataGrid`, `RemoteDataGrid`, `PivotGrid` |
-| `src/core.js`, `src/models.js` | Pure data engine: sorting, filtering, grouping, pivot, aggregation |
+| `src/*.js` named in `package.json` | Public entry points. Most only re-export; keep their exports stable. |
+| `src/core/` | Pure data engine, without React: sorting, filtering, grouping, pivot, aggregation, edit sessions |
+| `src/hooks/` | State hooks shared by the grid and `/headless` |
+| `src/grid/` | Behavior of `DataGrid`: `useGrid.js` holds the state and layout; keyboard, clipboard, dragging and saved views have their own files |
+| `src/components/` | What `DataGrid` renders: header, body, rows, cells, toolbar, paging, editor |
+| `src/plugins/` | Ready-made plugins |
 | `src/*.d.ts` | Public TypeScript types. Update them with any API change. |
 | `test/` | Node test runner + jsdom tests |
 | `browser-tests/` | Playwright tests in Chromium, Firefox and WebKit |

@@ -1,5 +1,5 @@
 {
-  "@tablio/react": 31744,
+  "@tablio/react": 36864,
   "@tablio/react/core": 2048,
   "@tablio/react/charts": 4096,
   "@tablio/react/models": 5120,
@@ -10,6 +10,8 @@
   "@tablio/react/print": 2560,
   "@tablio/react/filters": 4096,
   "@tablio/react/formatting": 4096,
+  "@tablio/react/headless": 10240,
+  "@tablio/react/plugins": 1536,
   "@tablio/react/themes": 1536,
   "@tablio/react/style.css": 4608
 }

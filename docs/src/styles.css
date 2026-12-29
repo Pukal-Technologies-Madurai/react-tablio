@@ -88,3 +88,10 @@
 .color-list{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0;padding:0;list-style:none;font-size:.75rem}
 .color-list li{display:flex;align-items:center;gap:5px}.color-list i{width:14px;height:14px;border-radius:4px;border:1px solid #0003}
 .palette-card details{margin-top:4px}.palette-card summary{cursor:pointer;font-size:.875rem;color:var(--accent-dark)}
+.headless-table{overflow-x:auto}.headless-table table{width:100%;border-collapse:collapse;font-size:.875rem}
+.headless-table th,.headless-table td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--border)}
+.headless-table th button{font:inherit;font-weight:650;background:none;border:0;padding:0;color:var(--heading)}
+.headless-table .cell-button{font:inherit;background:none;border:0;padding:0;color:inherit;cursor:text;text-align:left}
+.headless-table .is-selected{background:var(--mint)}.headless-table [role=alert]{display:block;color:#b42318}
+.progress-cell,.range-editor{display:flex;align-items:center;gap:8px}.range-editor input{flex:1;min-width:0}.page-dots{display:flex;gap:4px}
+.page-dots [aria-current]{font-weight:700;border-color:var(--accent)}

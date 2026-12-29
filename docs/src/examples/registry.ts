@@ -26,6 +26,12 @@ const FilterBuilderExample = lazy(() => import('./FilterBuilderExample'));
 const BatchEditingExample = lazy(() => import('./BatchEditingExample'));
 const FormattingExample = lazy(() => import('./FormattingExample'));
 const FillReorderExample = lazy(() => import('./FillReorderExample'));
+const HeadlessExample = lazy(() => import('./HeadlessExample'));
+const PluginsExample = lazy(() => import('./PluginsExample'));
+const CustomRenderingExample = lazy(() => import('./CustomRenderingExample'));
+import headlessSource from './HeadlessExample.tsx?raw';
+import pluginsSource from './PluginsExample.tsx?raw';
+import customRenderingSource from './CustomRenderingExample.tsx?raw';
 import excelPrintSource from './ExcelPrintExample.tsx?raw';
 import filterBuilderSource from './FilterBuilderExample.tsx?raw';
 import batchEditingSource from './BatchEditingExample.tsx?raw';
@@ -67,6 +73,41 @@ export const sharedSources = [
 ];
 
 export const examples: Example[] = [
+  {
+    id: 'headless', title: 'Headless table', shortTitle: 'Headless hooks', category: 'Advanced',
+    description: 'Keep the engine and bring your own table. useTablio sorts, searches, pages, selects and edits; the markup and styles are yours.',
+    tags: ['Hooks', 'Your own markup', 'Typed columns'], component: HeadlessExample, source: headlessSource, file: 'HeadlessExample.tsx',
+    instructions: ['Click a header to sort. Hold Shift to sort by several columns.', 'Click a name or a salary to edit it. Enter saves, Escape cancels, and an empty name is rejected.', 'Search, then select all: only the matching rows are selected.'],
+    props: [
+      {name: 'useTablio', type: '@tablio/react/headless', description: 'Returns headers, rows and the state of each feature. sorting, filtering, grouping, pagination and selection are off until you pass true or options.'},
+      {name: 'useSorting / useSelection / usePagination / useEditing', type: '@tablio/react/headless', description: 'The same parts on their own, for a list or a table with its own data flow.'},
+      {name: 'useVirtualization', type: '@tablio/react/headless', description: 'Mounts only the visible rows of a scrolling element, with fixed or varying heights.'},
+      {name: 'columnHelper<T>()', type: '@tablio/react', description: 'Builds columns whose callbacks know the type of their value. field checks the field name; computed adds a calculated column.'},
+    ],
+  },
+  {
+    id: 'plugins', title: 'Plugins', shortTitle: 'Plugins', category: 'Advanced',
+    description: 'Package extra behavior once and add it to any grid. This one remembers its layout, summarizes the selected cells and deletes rows from the keyboard.',
+    tags: ['Plugins', 'Saved layout', 'Status bar'], component: PluginsExample, source: pluginsSource, file: 'PluginsExample.tsx',
+    instructions: ['Sort or resize a column, then reload the page. The layout is still there.', 'Click a salary, then Shift-click another one. The bar below shows their count, sum and average.', 'Focus a cell and press Delete to remove its row. Right-click a header to find Export view as CSV.'],
+    props: [
+      {name: 'plugins', type: 'GridPlugin<T>[]', description: 'Extensions, applied in order. Create them outside the component or memoize them.'},
+      {name: 'persistState / statusBar', type: '@tablio/react/plugins', description: 'Ready-made plugins: remember the view in localStorage, and show row counts and range totals.'},
+      {name: 'definePlugin', type: '@tablio/react/plugins', description: 'Checks and types your own plugin. It can change columns, add editors, formatting, menu entries, toolbar and footer content, handle keys, and react to state changes.'},
+    ],
+  },
+  {
+    id: 'custom-rendering', title: 'Custom rendering & reusable editors', shortTitle: 'Custom rendering', category: 'Advanced',
+    description: 'Replace headers, paging and the empty state, and register an editor once to use it in any column by name.',
+    tags: ['Editors', 'Custom header', 'Custom paging'], component: CustomRenderingExample, source: customRenderingSource, file: 'CustomRenderingExample.tsx',
+    instructions: ['Double-click a target and move the slider. Press Enter to save.', 'Sort by Target. Its header shows the direction in words.', 'Search for a name that does not exist to see the custom empty state.'],
+    props: [
+      {name: 'editors', type: 'Record<string, ComponentType<GridEditorProps>>', description: 'Editors by name, for column.editor. What an editor passes to onChange is saved as it is.'},
+      {name: 'renderHeader', type: '({ column, label, direction }) => ReactNode', description: 'Column option. Replaces the header text; sorting, resizing and the menu stay.'},
+      {name: 'renderPagination', type: '({ page, pageCount, setPage, … }) => ReactNode', description: 'Replaces the contents of the 40-pixel paging bar.'},
+      {name: 'renderNoRows / renderLoading / renderError', type: 'callbacks', description: 'Replace the messages shown over an empty body.'},
+    ],
+  },
   {
     id: 'layout', title: 'Column groups & pinned rows', shortTitle: 'Groups & pinned rows', category: 'Interaction',
     description: 'Group related headers, reveal detail columns on demand, and keep target and total rows in view.',

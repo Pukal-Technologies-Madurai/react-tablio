@@ -16,6 +16,7 @@ const routes = [
   ['custom-editors', 'Custom editors & labelled options'],
   ['excel-print', 'Excel, print & PDF'], ['filter-builder', 'Filter builder'], ['batch-editing', 'Batch editing'],
   ['conditional-formatting', 'Conditional formatting'], ['fill-reorder', 'Fill handle & row dragging'],
+  ['headless', 'Headless table'], ['plugins', 'Plugins'], ['custom-rendering', 'Custom rendering & reusable editors'],
 ];
 
 test('home renders the package and source tabs', async ({ page }, testInfo) => {
@@ -39,14 +40,16 @@ for (const [id, title] of routes) {
   test(`${title} mounts without runtime errors`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
+    // The headless example is an ordinary table, by design.
+    const preview = page.locator(id === 'headless' ? '.headless-table' : '.sg-grid').first();
     await page.goto(`/#/examples/${id}`);
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
-    await expect(page.locator('.sg-grid').first()).toBeVisible();
+    await expect(preview).toBeVisible();
     if (id === 'remote') await expect(page.getByText('Olivia Rhye 1', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'View code' }).click();
     await expect(page.locator('.code-block')).toBeVisible();
     await page.getByRole('button', { name: 'Preview', exact: true }).click();
-    await expect(page.locator('.sg-grid').first()).toBeVisible();
+    await expect(preview).toBeVisible();
     expect(errors).toEqual([]);
   });
 }
@@ -249,8 +252,10 @@ test('release notes list every version and run the new examples', async ({ page 
   await page.goto('/#/releases');
   await expect(page.getByRole('heading', { level: 1, name: 'Release notes' })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('releases.png') });
-  await page.getByRole('main').getByRole('link', { name: 'v0.5.1', exact: true }).click();
-  await expect(page.locator('.sg-grid')).toHaveCount(3);
+  await page.getByRole('main').getByRole('link', { name: 'v0.6.0', exact: true }).click();
+  await expect(page.locator('.headless-table')).toBeVisible();
+  await expect(page.locator('.release-example')).toHaveCount(3);
+  await expect(page.locator('.release-example .sg-grid').last()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('release.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: /Choose another version/ }).click();
@@ -291,8 +296,8 @@ test('every version has the version menu and can reach every other version', asy
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  const versions = ['0.5.1', '0.5.0', '0.2.0-beta.1'];
-  const urlOf = (version: string) => version === '0.5.1' ? '/index.html' : `/v/${version}/index.html`;
+  const versions = ['0.6.0', '0.5.1', '0.5.0', '0.2.0-beta.1'];
+  const urlOf = (version: string) => version === '0.6.0' ? '/index.html' : `/v/${version}/index.html`;
   for (const from of versions) for (const to of versions.filter(version => version !== from)) {
     await page.goto(`${urlOf(from)}#/examples/editing`);
     const button = page.getByRole('button', { name: `Version ${from}. Choose another version` });
@@ -315,7 +320,7 @@ test('every version has the version menu and can reach every other version', asy
   await expect(button).toHaveAttribute('aria-expanded', 'false');
   await page.setViewportSize({ width: 390, height: 844 });
   await button.click();
-  await expect(page.getByRole('link', { name: /^v0\.5\.1/ })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('link', { name: /^v0\.6\.0/ })).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);
 });

@@ -16,7 +16,7 @@ const demonstrations: Record<string, string> = {
   'block-loading': 'remote', 'remote-query': 'remote', workers: 'worker',
   charts: 'charts', csv: 'selection', appearance: 'controls',
   fullscreen: 'controls', localization: 'extension', state: 'state', 'details-actions': 'details',
-  customization: 'extension', overlays: 'extension',
+  customization: 'plugins', overlays: 'extension',
   'row-pinning': 'layout', 'column-groups': 'layout', 'async-validation': 'async-validation',
   excel: 'excel-print', pdf: 'excel-print', 'fill-handle': 'fill-reorder', 'row-drag': 'fill-reorder',
 };

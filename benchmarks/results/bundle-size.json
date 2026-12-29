@@ -1,19 +1,19 @@
 {
-  "package": "@tablio/react@0.5.1",
-  "measuredAt": "2026-12-28T12:35:33.124Z",
+  "package": "@tablio/react@0.6.0",
+  "measuredAt": "2026-12-29T17:10:22.616Z",
   "results": [
     {
       "entry": "@tablio/react",
-      "minified": 83231,
-      "gzip": 30809,
-      "brotli": 27633,
-      "budgetGzip": 31744
+      "minified": 95838,
+      "gzip": 35100,
+      "brotli": 31435,
+      "budgetGzip": 36864
     },
     {
       "entry": "@tablio/react/core",
       "minified": 3008,
       "gzip": 1495,
-      "brotli": 1337,
+      "brotli": 1341,
       "budgetGzip": 2048
     },
     {
@@ -25,9 +25,9 @@
     },
     {
       "entry": "@tablio/react/models",
-      "minified": 10446,
-      "gzip": 3976,
-      "brotli": 3598,
+      "minified": 10450,
+      "gzip": 3973,
+      "brotli": 3592,
       "budgetGzip": 5120
     },
     {
@@ -47,22 +47,22 @@
     {
       "entry": "@tablio/react/formulas",
       "minified": 6097,
-      "gzip": 2530,
-      "brotli": 2248,
+      "gzip": 2529,
+      "brotli": 2264,
       "budgetGzip": 4096
     },
     {
       "entry": "@tablio/react/excel",
       "minified": 15138,
-      "gzip": 6364,
-      "brotli": 5769,
+      "gzip": 6361,
+      "brotli": 5725,
       "budgetGzip": 8192
     },
     {
       "entry": "@tablio/react/print",
       "minified": 2998,
       "gzip": 1741,
-      "brotli": 1415,
+      "brotli": 1413,
       "budgetGzip": 2560
     },
     {
@@ -76,8 +76,22 @@
       "entry": "@tablio/react/formatting",
       "minified": 5897,
       "gzip": 2438,
-      "brotli": 2198,
+      "brotli": 2206,
       "budgetGzip": 4096
+    },
+    {
+      "entry": "@tablio/react/headless",
+      "minified": 21850,
+      "gzip": 8593,
+      "brotli": 7847,
+      "budgetGzip": 10240
+    },
+    {
+      "entry": "@tablio/react/plugins",
+      "minified": 1583,
+      "gzip": 913,
+      "brotli": 798,
+      "budgetGzip": 1536
     },
     {
       "entry": "@tablio/react/themes",
@@ -88,9 +102,9 @@
     },
     {
       "entry": "@tablio/react/style.css",
-      "minified": 17153,
-      "gzip": 4034,
-      "brotli": 3550,
+      "minified": 17529,
+      "gzip": 4118,
+      "brotli": 3617,
       "budgetGzip": 4608
     }
   ]

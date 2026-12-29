@@ -1,5 +1,5 @@
 import type {GridColors, GridColorSchemes} from './colors.js';
-import type {ReactNode, ReactElement, MutableRefObject, MouseEvent, CSSProperties} from 'react';
+import type {ReactNode, ReactElement, MutableRefObject, MouseEvent, KeyboardEvent, CSSProperties, ComponentType} from 'react';
 import type {Column, ModelOptions, Sort} from './core.js';
 import type {Aggregation, ColumnState, FilterExpression, PivotValue, PivotResultRow} from './models.js';
 import type {BlockDatasource} from './datasource.js';
@@ -9,7 +9,8 @@ export * from './models.js';
 export type GridOption = string | number | {value: string | number; label: string};
 export interface GridColumn<T> extends Column<T> {
   editable?: boolean | ((row: T) => boolean);
-  editor?: 'text' | 'number' | 'date' | 'select' | 'checkbox';
+  /** A built-in editor, or the name of one from the grid's `editors`. */
+  editor?: 'text' | 'number' | 'date' | 'select' | 'checkbox' | (string & {});
   editorOptions?: readonly GridOption[];
   renderEditor?: (params: {row: T; value: unknown; onChange: (value: any) => void; onCommit: () => void; onCancel: () => void; error: string; validating: boolean}) => ReactNode;
   valueSetter?: (params: {row: T; value: unknown}) => T;
@@ -32,7 +33,38 @@ export interface GridColumn<T> extends Column<T> {
   groupShow?: 'open' | 'closed';
   format?: (value: unknown, row?: T) => ReactNode;
   render?: (params: {row: T; value: any; rowId: string | number; rowPinned?: RowPinnedSection}) => ReactNode;
+  /** Replaces the header text. `header` is still used for accessible names and menus. */
+  renderHeader?: (params: {column: GridColumn<T>; label: string; direction: 'asc' | 'desc' | null}) => ReactNode;
 }
+/** Props of a reusable editor registered in `editors`. The value passed to `onChange` is saved as it is, without parsing. */
+export interface GridEditorProps<T = any, V = any> {
+  row: T; rowId: string | number; column: GridColumn<T>;
+  value: V; onChange: (value: V) => void;
+  onCommit: () => void; onCancel: () => void;
+  /** Accessible name for the control. */
+  label: string;
+  error: string; validating: boolean;
+}
+export type GridEditors<T = any> = Record<string, ComponentType<GridEditorProps<T, any>>>;
+
+/** Column options whose callbacks receive the type of the column's value. */
+export interface TypedColumnOptions<T, V> extends Omit<GridColumn<T>, 'id' | 'field' | 'valueGetter' | 'format' | 'render' | 'validate' | 'validateAsync' | 'compare' | 'parse' | 'valueSetter'> {
+  format?: (value: V, row?: T) => ReactNode;
+  render?: (params: {row: T; value: V; rowId: string | number; rowPinned?: RowPinnedSection}) => ReactNode;
+  parse?: (text: string, row: T) => V;
+  validate?: (value: V, row: T) => string | null | undefined;
+  validateAsync?: (value: V, row: T, context: {signal: AbortSignal}) => Promise<string | null | undefined>;
+  valueSetter?: (params: {row: T; value: V}) => T;
+  compare?: (a: NonNullable<V>, b: NonNullable<V>) => number;
+}
+export interface ColumnHelper<T> {
+  /** A column that reads one field. The field name is checked and completed by the editor. */
+  field<K extends keyof T & string>(field: K, options?: TypedColumnOptions<T, T[K]>): GridColumn<T>;
+  /** A column with a calculated value. */
+  computed<V>(id: string, valueGetter: (row: T) => V, options?: TypedColumnOptions<T, V>): GridColumn<T>;
+}
+/** `const column = columnHelper<Person>()`, then `column.field('salary', {format: value => value.toFixed(2)})` knows that `value` is a number. */
+export function columnHelper<T>(): ColumnHelper<T>;
 export type RowPinnedSection = 'top' | 'bottom';
 /** Header-only grouping over flat column IDs. */
 export interface GridColumnGroup {
@@ -110,6 +142,34 @@ export interface GridApi {
   autoSizeColumns(ids?: string[], sampleSize?: number): void;
   getState(): GridState;
   restoreState(state: GridState | GridStateV1): void;
+}
+export interface GridPluginMenuItem {
+  key: string; label: string; checked?: boolean; disabled?: boolean;
+  onSelect?: () => void;
+  /** Opens a second page of the menu. */
+  items?: GridPluginMenuItem[];
+}
+/** Extends a grid from outside. Create plugins outside the component, or memoize them: `columns` are rebuilt when they change. */
+export interface GridPlugin<T = any> {
+  /** Unique within one grid. `setup` runs again only when a name is added or removed. */
+  name: string;
+  /** Changes, adds or removes columns before the grid reads them. */
+  transformColumns?: (columns: readonly GridColumn<T>[]) => readonly GridColumn<T>[];
+  /** Editors that columns can use by name. */
+  editors?: GridEditors<T>;
+  getCellFormat?: GetCellFormat<T>;
+  /** Extra entries at the end of a column's header menu. */
+  getMenuItems?: (params: {columnId: string; column: GridColumn<T>; api: GridApi}) => (GridPluginMenuItem | null)[] | undefined;
+  renderToolbar?: (params: {selectedIds: ReadonlySet<string | number>; rowCount: number; api: GridApi}) => ReactNode;
+  renderFooter?: (params: {api: GridApi; rowCount: number; selectedIds: ReadonlySet<string | number>; range: CellRange | null; getRangeValues: () => unknown[]}) => ReactNode;
+  /** Height of the footer in pixels. Default 36. */
+  footerHeight?: number;
+  /** Runs before the grid's own keys. Call `event.preventDefault()` to replace them. */
+  onCellKeyDown?: (event: KeyboardEvent<HTMLElement>, cell: {row: T; rowId: string | number; columnId: string; value: unknown; api: GridApi}) => void;
+  /** Runs once the grid is mounted. Return a cleanup function if you need one. */
+  setup?: (api: GridApi) => void | (() => void);
+  /** Runs after the view changes: columns, sorting, filters, paging, selection, grouping or open rows. */
+  onStateChange?: (state: GridState, api: GridApi) => void;
 }
 export interface DataGridProps<T> extends ModelOptions<T> {
   rows?: readonly T[];
@@ -211,6 +271,15 @@ export interface DataGridProps<T> extends ModelOptions<T> {
   enableFillHandle?: boolean;
   /** Adds row drag handles. Apply the move to your rows, for example with `moveRow`. */
   onRowReorder?: (move: RowReorder<T>) => void;
+  /** Extensions, applied in order. Keep the array stable. */
+  plugins?: readonly GridPlugin<T>[];
+  /** Reusable editors by name, for `column.editor`. Keep the object stable. */
+  editors?: GridEditors<T>;
+  /** Replaces the contents of the 40-pixel paging bar. */
+  renderPagination?: (params: {page: number; pageCount: number; pageSize: number; rowCount: number; setPage: (page: number) => void; setPageSize: (size: number) => void}) => ReactNode;
+  renderNoRows?: () => ReactNode;
+  renderLoading?: () => ReactNode;
+  renderError?: (params: {error: unknown; retry?: () => void}) => ReactNode;
 }
 export function DataGrid<T>(props: DataGridProps<T>): ReactElement;
 export interface RemoteDataGridProps<T> extends Omit<DataGridProps<T>, 'rows' | 'manual' | 'virtualRowCount' | 'getRowAt' | 'onViewportChange'> {

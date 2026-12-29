@@ -1,3 +1,4 @@
+'use client';
 import {useCallback, useMemo, useRef, useState} from 'react';
 import {applyTransaction, valueOf} from './core.js';
 import {moveRow} from './drag.js';

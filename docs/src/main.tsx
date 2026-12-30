@@ -4,6 +4,7 @@ import { HashRouter } from 'react-router-dom';
 import App from './App';
 import '@tablio/react/style.css';
 import './styles.css';
+import './site.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode><HashRouter><App /></HashRouter></StrictMode>,

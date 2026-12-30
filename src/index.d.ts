@@ -1,8 +1,8 @@
 import type {GridColors, GridColorSchemes} from './colors.js';
 import type {ReactNode, ReactElement, MutableRefObject, MouseEvent, KeyboardEvent, CSSProperties, ComponentType} from 'react';
-import type {Column, ModelOptions, Sort} from './core.js';
-import type {Aggregation, ColumnState, FilterExpression, PivotValue, PivotResultRow} from './models.js';
-import type {BlockDatasource} from './datasource.js';
+import type {Column, ModelOptions, RowTransaction, Sort} from './core.js';
+import type {Aggregation, ColumnState, FilterExpression, PivotColumn, PivotValue, PivotResultRow} from './models.js';
+import type {BlockDatasource, DetailLoader, LevelDatasource, PivotDatasource} from './datasource.js';
 export * from './core.js';
 export * from './models.js';
 /** A plain value, or a stored value with a separate visible label. */
@@ -283,7 +283,8 @@ export interface DataGridProps<T> extends ModelOptions<T> {
 }
 export function DataGrid<T>(props: DataGridProps<T>): ReactElement;
 export interface RemoteDataGridProps<T> extends Omit<DataGridProps<T>, 'rows' | 'manual' | 'virtualRowCount' | 'getRowAt' | 'onViewportChange'> {
-  datasource: BlockDatasource<T, any>;
+  /** From createBlockDatasource, createTreeDatasource or createGroupDatasource. Create it once and keep it. */
+  datasource: BlockDatasource<T, any> | LevelDatasource<T, any>;
 }
 export function RemoteDataGrid<T>(props: RemoteDataGridProps<T>): ReactElement;
 export interface PivotGridProps<T> extends Omit<DataGridProps<PivotResultRow>, 'rows' | 'columns' | 'getRowId'> {
@@ -294,6 +295,27 @@ export interface PivotGridProps<T> extends Omit<DataGridProps<PivotResultRow>, '
   values: PivotValue[];
 }
 export function PivotGrid<T>(props: PivotGridProps<T>): ReactElement;
+export interface RemotePivotGridProps extends Omit<RemoteDataGridProps<PivotResultRow>, 'datasource' | 'columns' | 'getRowId'> {
+  datasource: PivotDatasource<any>;
+  /** Names for the grouping columns. */
+  columns?: readonly {id: string; header?: string}[];
+  /** Adjusts a generated column, such as its header, width or format. Keep the function stable. */
+  getColumn?: (column: PivotColumn) => Partial<GridColumn<PivotResultRow>>;
+}
+/** A pivot calculated by the server. */
+export function RemotePivotGrid(props: RemotePivotGridProps): ReactElement;
+export interface RemoteDetailProps<T, D> {
+  loader: DetailLoader<T, D>;
+  id: string | number;
+  row: T;
+  children: (params: {data: D; reload: () => void}) => ReactNode;
+  renderLoading?: () => ReactNode;
+  renderError?: (params: {error: Error; retry: () => void}) => ReactNode;
+  loadingText?: string;
+  retryText?: string;
+}
+/** The contents of a detail panel that loads its own data. */
+export function RemoteDetail<T, D>(props: RemoteDetailProps<T, D>): ReactElement;
 
 export function useGridHistory<T>(initialRows: readonly T[], options: {
   getRowId: (row: T) => string | number; columns: readonly GridColumn<T>[]; limit?: number;
@@ -301,7 +323,7 @@ export function useGridHistory<T>(initialRows: readonly T[], options: {
   rows: readonly T[]; onCellEdit: (change: CellEdit<T>) => void; onPasteCells: (changes: CellEdit<T>[]) => void;
   undo: () => void; redo: () => void; reset: (rows: readonly T[]) => void;
   onRowReorder: (move: RowMove) => void;
-  transaction: (change: {add?: T[]; update?: T[]; remove?: (string | number)[]}) => void;
+  transaction: (change: RowTransaction<T>) => void;
   canUndo: boolean; canRedo: boolean;
 };
 
@@ -320,5 +342,29 @@ export function useBatchEditing<T>(rows: readonly T[], options: {
   /** Marks unsaved cells. */
   getCellFormat: GetCellFormat<T>;
 };
+export interface CellSaves<T> {
+  onCellEdit: (change: CellEdit<T>) => void; onPasteCells: (changes: CellEdit<T>[]) => void;
+  /** Saves edits from your own controls. Resolves to false when the save failed and the cells went back. */
+  send: (changes: CellEdit<T>[]) => Promise<boolean>;
+  /** Marks cells that are being saved or could not be saved. */
+  getCellFormat: GetCellFormat<T>;
+  saving: boolean;
+  failures: readonly {error: unknown; changes: CellEdit<T>[]}[];
+  /** Applies and sends every failed change again. */
+  retry: () => Promise<boolean>;
+  dismiss: () => void;
+}
+/** Shows edits at once and rolls them back when `save` rejects. `save` may resolve to the saved rows. */
+export function useRemoteEditing<T>(datasource: Pick<BlockDatasource<T, any>, 'optimisticUpdate'>, options: {
+  columns: readonly GridColumn<T>[];
+  save: (changes: CellEdit<T>[]) => Promise<readonly T[] | void>;
+  onError?: (error: unknown, changes: CellEdit<T>[]) => void;
+}): CellSaves<T>;
+/** The same for rows you own. `save` must update `rows` before it resolves. */
+export function useOptimisticEditing<T>(rows: readonly T[], options: {
+  getRowId: (row: T) => string | number; columns: readonly GridColumn<T>[];
+  save: (changes: CellEdit<T>[]) => Promise<unknown>;
+  onError?: (error: unknown, changes: CellEdit<T>[]) => void;
+}): CellSaves<T> & {rows: readonly T[]};
 /** Returns a new array with one row placed before or after another. */
 export function moveRow<T>(rows: readonly T[], getRowId: (row: T) => string | number, move: RowMove): readonly T[];

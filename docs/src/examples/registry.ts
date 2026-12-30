@@ -29,6 +29,12 @@ const FillReorderExample = lazy(() => import('./FillReorderExample'));
 const HeadlessExample = lazy(() => import('./HeadlessExample'));
 const PluginsExample = lazy(() => import('./PluginsExample'));
 const CustomRenderingExample = lazy(() => import('./CustomRenderingExample'));
+const RemoteTreeExample = lazy(() => import('./RemoteTreeExample'));
+const RemoteGroupsExample = lazy(() => import('./RemoteGroupsExample'));
+const RemotePivotExample = lazy(() => import('./RemotePivotExample'));
+const LiveUpdatesExample = lazy(() => import('./LiveUpdatesExample'));
+const OptimisticEditingExample = lazy(() => import('./OptimisticEditingExample'));
+const RemoteDetailsExample = lazy(() => import('./RemoteDetailsExample'));
 import headlessSource from './HeadlessExample.tsx?raw';
 import pluginsSource from './PluginsExample.tsx?raw';
 import customRenderingSource from './CustomRenderingExample.tsx?raw';
@@ -59,6 +65,12 @@ import customSource from './CustomCellsExample.tsx?raw';
 import virtualizationSource from './VirtualizationExample.tsx?raw';
 import millionRowsSource from './MillionRowsExample.tsx?raw';
 import remoteSource from './RemoteExample.tsx?raw';
+import remoteTreeSource from './RemoteTreeExample.tsx?raw';
+import remoteGroupsSource from './RemoteGroupsExample.tsx?raw';
+import remotePivotSource from './RemotePivotExample.tsx?raw';
+import liveUpdatesSource from './LiveUpdatesExample.tsx?raw';
+import optimisticEditingSource from './OptimisticEditingExample.tsx?raw';
+import remoteDetailsSource from './RemoteDetailsExample.tsx?raw';
 import dataSource from './data.ts?raw';
 import sharedColumnsSource from './columns.tsx?raw';
 
@@ -406,6 +418,71 @@ export const examples: Example[] = [
       { name: 'datasource', type: 'BlockDatasource<T, Query>', description: 'Stable datasource created with createBlockDatasource.' },
       { name: 'load', type: 'async ({ startRow, endRow, query, signal })', description: 'Returns { rows, rowCount }. Respect the AbortSignal in your transport.' },
       { name: 'sort / onSortChange', type: 'Sort[] / callback', description: 'Remote sorting is application-owned. Reset the datasource with the new query.' },
+    ],
+  },
+  {
+    id: 'remote-tree', title: 'Tree data from the server', shortTitle: 'Remote tree', category: 'Advanced',
+    description: 'Open a branch and the grid asks for the rows below it, one block at a time. A branch may hold thousands of rows, and closed branches stay cached.',
+    tags: ['Server-side tree', 'Lazy loading', 'Refresh'], component: RemoteTreeExample, source: remoteTreeSource, file: 'RemoteTreeExample.tsx',
+    instructions: ['Open a region, then a warehouse with 5,000 shelves. Watch the request counter.', 'Close a branch and open it again: it comes from the cache.', 'Refresh loads everything again while the old rows stay visible. Pass parentId to refresh one branch.'],
+    props: [
+      { name: 'createTreeDatasource', type: '({ load, getRowId, hasChildren })', description: 'A datasource whose branches load when they open. Give it to RemoteDataGrid.' },
+      { name: 'load (tree)', type: 'async ({ parentId, parent, path, startRow, endRow, query, signal })', description: 'Returns { rows, rowCount }: the direct children of the parent. parentId is null for the outermost rows.' },
+      { name: 'refresh', type: '({ parentId? }) => void', description: 'Loads again without removing the present rows.' },
+    ],
+  },
+  {
+    id: 'remote-groups', title: 'Grouping on the server', shortTitle: 'Remote groups', category: 'Advanced',
+    description: 'The server groups the rows and calculates the totals. The grid only receives the groups you see and the rows of the groups you open.',
+    tags: ['Server-side grouping', 'Aggregates', 'Lazy loading'], component: RemoteGroupsExample, source: remoteGroupsSource, file: 'RemoteGroupsExample.tsx',
+    instructions: ['Open a department, then a status. The last request shows what the server was asked for.', 'Choose another grouping to start over with new groups.', 'Average salaries come from the server, next to each group.'],
+    props: [
+      { name: 'createGroupDatasource', type: '({ load, getRowId, groupBy })', description: 'A datasource for groups made by the server.' },
+      { name: 'load (groups)', type: 'async ({ groupBy, groupKeys, startRow, endRow, query, signal })', description: 'Returns { groups, rowCount } while columns are left to group by, and { rows, rowCount } inside the last group.' },
+      { name: 'setGroupBy', type: '(columnIds: string[]) => void', description: 'Groups by other columns.' },
+    ],
+  },
+  {
+    id: 'remote-pivot', title: 'Pivot on the server', shortTitle: 'Remote pivot', category: 'Advanced',
+    description: 'Send the pivot dimensions to the server and show its result. Generated columns arrive with the first rows.',
+    tags: ['Server-side pivot', 'Generated columns'], component: RemotePivotExample, source: remotePivotSource, file: 'RemotePivotExample.tsx',
+    instructions: ['Change what goes across the top. The columns follow the answer of the server.', 'Switch between average, highest and count.', 'getColumn gives each generated column its header and format.'],
+    props: [
+      { name: 'createPivotDatasource', type: '({ load, rowGroupBy, pivotBy, values })', description: 'A datasource for RemotePivotGrid. setPivot changes the dimensions.' },
+      { name: 'load (pivot)', type: 'async ({ pivot, startRow, endRow, query, signal })', description: 'Returns { rows, columns, rowCount }, in the same shape as pivotRows.' },
+      { name: 'getColumn', type: '(column: PivotColumn) => Partial<GridColumn>', description: 'Adjusts a generated column.' },
+    ],
+  },
+  {
+    id: 'live-updates', title: 'Live updates', shortTitle: 'Live updates', category: 'Advanced',
+    description: 'Changes from a WebSocket appear in the rows as they happen. Messages are applied in batches, and a lost connection comes back by itself.',
+    tags: ['WebSocket', 'Real time', 'Reconnect'], component: LiveUpdatesExample, source: liveUpdatesSource, file: 'LiveUpdatesExample.tsx',
+    instructions: ['Watch the first rows change. Click a cell: the selection stays while its row changes.', 'Drop the connection. It opens again after a pause, and the rows are refreshed because messages were missed.', 'The demo plays the server. Pass url instead of createSocket to use a real WebSocket.'],
+    props: [
+      { name: 'connectLiveUpdates', type: '({ url, target, getRowId, parse })', description: 'Connects a WebSocket to a datasource, or to any object with applyTransaction.' },
+      { name: 'applyTransaction', type: '({ add, update, patch, upsert, remove })', description: 'Changes cached rows. Added and removed rows cause a refresh.' },
+      { name: 'getRowVersion', type: '(row: T) => number', description: 'Keeps the newer row when messages arrive in the wrong order.' },
+    ],
+  },
+  {
+    id: 'optimistic-editing', title: 'Optimistic editing', shortTitle: 'Optimistic editing', category: 'Editing',
+    description: 'An edit shows at once and is saved in the background. If the server refuses it, only that edit is taken back.',
+    tags: ['Rollback', 'Retry', 'Remote editing'], component: OptimisticEditingExample, source: optimisticEditingSource, file: 'OptimisticEditingExample.tsx',
+    instructions: ['Double-click a cell, change it and press Enter. It is dimmed until it is saved.', 'Let saving fail, then edit again: the old value returns with a red outline.', 'Turn failing off and choose Try again.'],
+    props: [
+      { name: 'useRemoteEditing', type: '(datasource, { columns, save, onError })', description: 'Optimistic editing for remote rows. save may return the saved rows.' },
+      { name: 'useOptimisticEditing', type: '(rows, { getRowId, columns, save, onError })', description: 'The same for rows you own. save must update your rows before it resolves.' },
+      { name: 'failures / retry / dismiss', type: 'array / function / function', description: 'What could not be saved, and what to do about it.' },
+    ],
+  },
+  {
+    id: 'remote-details', title: 'Details from the server', shortTitle: 'Remote details', category: 'Advanced',
+    description: 'Open one of 100,000 orders and load its lines at that moment. Loaded details stay cached when the panel scrolls away.',
+    tags: ['Master-detail', 'Nested grid', 'Caching'], component: RemoteDetailsExample, source: remoteDetailsSource, file: 'RemoteDetailsExample.tsx',
+    instructions: ['Use + to open an order. Its lines are a grid of their own.', 'Close it and open it again: there is no second request.', 'Let details fail to see the message and the Retry button.'],
+    props: [
+      { name: 'createDetailLoader', type: '({ load, maxEntries, maxAge })', description: 'Loads and caches one record per opened row. invalidate(id) loads it again.' },
+      { name: 'RemoteDetail', type: 'loader, id, row, children', description: 'Shows loading, failure with retry, or the loaded data.' },
     ],
   },
 ];

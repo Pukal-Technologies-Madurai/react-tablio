@@ -41,6 +41,10 @@
 @media (pointer: coarse) {.pg-fill-handle {width: 20px; height: 20px;}}
 .pg-fill-preview {box-shadow: inset 0 0 0 1px var(--pg-accent);}
 .pg-cell-changed::after {content: ''; position: absolute; top: 0; right: 0; border: 4px solid; border-color: var(--pg-secondary, var(--pg-accent)) var(--pg-secondary, var(--pg-accent)) transparent transparent;}
+.pg-cell-saving {opacity: .6;}
+.pg-cell-failed {color: var(--pg-danger, #c62828);}
+.pg-cell-failed::after {content: ''; position: absolute; inset: 3px; border: 2px solid var(--pg-danger, #c62828); border-radius: 3px; pointer-events: none;}
+.pg-detail-state {padding: 12px 16px;}
 .pg-drag-handle {flex: none; width: 24px; height: 24px; padding: 0; margin-left: calc(10px - var(--pg-cell-padding)); border: 0; background: transparent; cursor: grab; touch-action: none;}
 .pg-drag-handle[aria-disabled=true] {cursor: not-allowed; opacity: .4;}
 .pg-row-dragging {opacity: .5;}

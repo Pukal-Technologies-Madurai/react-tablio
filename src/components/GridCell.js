@@ -45,7 +45,7 @@ export function renderCell({grid, entry, index, item, height}) {
   // Toggles leave focus on the cell, where arrow keys work.
   const toggle = () => {grid.toggleGroup(entry.id); grid.pendingFocus.current = position; grid.setFocus(position);};
   let content = contentOf({grid, entry, index, item, value, rowId, rowPinned, isEditing, toggle});
-  if (grid.treeParentId && entry.type === 'row' && item.index === grid.firstDataIndex) {
+  if ((grid.treeParentId || entry.treeChildren !== undefined) && entry.type === 'row' && item.index === grid.firstDataIndex) {
     content = h('div', {className: 'pg-tree-cell', style: {paddingLeft: entry.depth * 16}},
       entry.treeChildren ? h('button', {type: 'button', tabIndex: -1, className: 'pg-group-toggle pg-tree-toggle',
         'aria-label': isExpanded(entry) ? locale.collapseRow : locale.expandRow, 'aria-expanded': isExpanded(entry), onClick: toggle,

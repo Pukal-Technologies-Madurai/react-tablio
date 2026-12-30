@@ -40,7 +40,7 @@ export default function ThemeBuilder() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return <article>
-    <div className="breadcrumb"><Link to="/">Documentation</Link><span>/</span><strong>Theme builder</strong></div>
+    <div className="breadcrumb"><Link to="/docs">Documentation</Link><span>/</span><strong>Theme builder</strong></div>
     <header className="page-heading"><div className="eyebrow">Make it yours</div><h1>Theme builder</h1>
       <p>Choose a starting point, adjust it, then download the CSS. To only set a few colors, use the <Link to="/theming">colors prop</Link> instead.</p></header>
     <fieldset className="demo-controls playground-controls">

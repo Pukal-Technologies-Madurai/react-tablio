@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Info } from 'lucide-react';
 import CodeBlock from '../components/CodeBlock';
+import { repo } from '../components/SiteHeader';
 import { distTag, packageName, packageVersion, releaseLabel } from '../version';
 
 const target = distTag ? `${packageName}@${distTag}` : packageName;
@@ -72,7 +73,7 @@ export default function EditablePeople() {
 
 export default function GettingStarted() {
   return <article>
-    <div className="breadcrumb"><Link to="/">Documentation</Link><span>/</span><strong>Getting started</strong></div>
+    <div className="breadcrumb"><Link to="/docs">Documentation</Link><span>/</span><strong>Getting started</strong></div>
     <header className="page-heading"><div className="eyebrow">The essentials</div><h1>Start with a few rows.</h1><p>Install the package, import one stylesheet, and render your first grid.</p></header>
     {releaseLabel !== 'stable' && <aside className="info-callout"><Info size={21} /><div><strong>Version {packageVersion} is a {releaseLabel} release.</strong><p>The API can still change before 1.0. It has not been tested with screen readers or on physical touch devices.</p></div></aside>}
     <section className="doc-section" id="install"><h2>Install</h2><p>You need a React 18 or 19 app. TypeScript types are included.</p>
@@ -80,6 +81,9 @@ export default function GettingStarted() {
       <CodeBlock compact language="bash" title="pnpm" code={`pnpm add ${target}`} />
       <CodeBlock compact language="bash" title="yarn" code={`yarn add ${target}`} />
     </section>
+    <aside className="thanks glass" aria-label="After installing"><h2>Thank you for choosing Tablio</h2><p>You are ready to go. These are the pages people open next:</p>
+      <ul><li><Link to="/examples/basic">See a basic table</Link></li><li><Link to="/showcase">Copy a themed table</Link></li><li><Link to="/docs">Browse all topics</Link></li>
+        <li><a href={`${repo}/issues`} target="_blank" rel="noreferrer">Ask or report a problem</a></li><li><a href={repo} target="_blank" rel="noreferrer">Star it on GitHub</a></li></ul></aside>
     <section className="doc-section" id="first-grid"><h2>Render your first grid</h2><p>Give the grid your rows, column definitions, and a function that returns a unique ID for each row. Import the stylesheet once in your app.</p><CodeBlock code={minimal} title="People.tsx" /></section>
     <section className="doc-section" id="features"><h2>Turn on built-in features</h2><p>Click a header to sort; that works by default. Search, filters, and paging are props.</p><CodeBlock code={options} title="People.tsx" /></section>
     <section className="doc-section" id="dark-mode"><h2>Dark mode and your colors</h2><p>Use <code>theme="auto"</code> to follow the system, and <code>colors</code> to match your site.</p><CodeBlock code={`<DataGrid theme="auto" colors={{ primary: '#0f766e', secondary: '#b45309' }} {...props} />`} title="People.tsx" />

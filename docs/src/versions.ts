@@ -7,10 +7,22 @@ export type DocsVersion = { version: string; date: string; title: string; exampl
 export const docsVersions: DocsVersion[] = versions;
 export const findVersion = (version: string) => docsVersions.find(item => item.version === version);
 
+export const hasPage = (target: DocsVersion, path: string) => target.version === packageVersion || Boolean(target.pages?.includes(path));
 /** Opens the same page in another version, or that version's home page when it did not exist yet. */
-export function docsUrl(target: DocsVersion, path = '/') {
+export function docsUrl(target: DocsVersion, path = '/docs') {
   if (target.version === packageVersion) return `#${path}`;
-  return `${import.meta.env.BASE_URL}v/${target.version}/index.html#${target.pages?.includes(path) ? path : '/'}`;
+  // Until 0.6 the documentation started at the root address.
+  return `${import.meta.env.BASE_URL}v/${target.version}/index.html#${[path, '/docs'].find(page => hasPage(target, page)) ?? '/'}`;
+}
+export const formatDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+/** Groups versions by minor release, such as 0.5, keeping their order. */
+export function releaseLines(items: DocsVersion[]): [string, DocsVersion[]][] {
+  const lines = new Map<string, DocsVersion[]>();
+  for (const item of items) {
+    const line = item.version.split('.').slice(0, 2).join('.');
+    lines.set(line, [...lines.get(line) ?? [], item]);
+  }
+  return [...lines];
 }
 
 /** The newest release that added or changed an example. */

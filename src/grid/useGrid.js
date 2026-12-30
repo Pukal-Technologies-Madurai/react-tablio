@@ -18,7 +18,7 @@ import {compileColumnGroups, headerGroupRows, resolveColumnGroups} from '../head
 import {defaultLocale} from '../locale.js';
 import {slide, useBrowserLayoutEffect} from '../motion.js';
 import {showOnTop} from '../popup.js';
-import {createSizedLayout} from '../row-layout.js';
+import {createSizedLayout, createSparseLayout} from '../row-layout.js';
 import {rangeBox} from '../selection.js';
 import {createCellChanges} from './cell-changes.js';
 import {createColumnMoves} from './column-moves.js';
@@ -35,6 +35,7 @@ const API_METHODS = ['scrollToRow', 'setColumnState', 'autoSizeColumns', 'getSta
  * State, row model, layout and behavior of one DataGrid. Returns a `grid` object that is new on every render;
  * the components read it, and the factories in this folder add their functions to it.
  */
+const EMPTY_MAP = new Map();
 export function useGrid(props) {
   const {
     rows = EMPTY, getRowId, height = 480, rowHeight: requestedRowHeight, overscan = 5,
@@ -45,7 +46,7 @@ export function useGrid(props) {
     pagination = false, pageSize: controlledPageSize, page: controlledPage, onPageChange, onPageSizeChange, pageSizeOptions,
     groupBy: controlledGroupBy, onGroupByChange, treeParentId, aggregations: controlledAggregations, onAggregationsChange, enableGrouping = false, expandedGroupIds: controlledExpanded,
     onExpandedGroupIdsChange, cellSelection = false, onCellRangeChange, apiRef,
-    virtualRowCount, getRowAt, onViewportChange, showQuickFilter = false, showColumnFilters = false, columnFilters: controlledFilters, onColumnFiltersChange,
+    virtualRowCount, getRowAt, getEntryAt, onViewportChange, showQuickFilter = false, showColumnFilters = false, columnFilters: controlledFilters, onColumnFiltersChange,
     showRowNumbers = false, renderRowActions, density: controlledDensity, onDensityChange, showDensitySelector = false, enableFullscreen = false,
     localeText = EMPTY_OBJECT, renderToolbar, initialState,
     getRowHeight, renderDetailPanel, detailRowHeight = 180, expandedDetailIds: controlledDetails, onExpandedDetailIdsChange,
@@ -81,7 +82,8 @@ export function useGrid(props) {
   if (typeof getRowId !== 'function') throw new TypeError('getRowId is required');
   if (!Number.isFinite(overscan) || overscan < 0) throw new RangeError('overscan must be finite and nonnegative');
   if (pageSizeOptions?.some(value => !Number.isInteger(value) || value < 1)) throw new RangeError('Page sizes must be positive integers');
-  if (renderDetailPanel && virtualRowCount !== undefined) throw new Error('Detail panels currently require client rows');
+  if (renderDetailPanel && getEntryAt) throw new Error('Detail panels are not available in remote trees and groups');
+  if (renderDetailPanel && virtualRowCount !== undefined && getRowHeight) throw new Error('Detail panels of remote rows require a fixed row height');
   if (!Number.isFinite(detailRowHeight) || detailRowHeight < 20) throw new RangeError('detailRowHeight must be at least 20');
   if (!Number.isInteger(pageSize) || pageSize < 1) throw new RangeError('pageSize must be a positive integer');
   if (virtualRowCount !== undefined && (!Number.isSafeInteger(virtualRowCount) || virtualRowCount < 0)) {
@@ -106,7 +108,7 @@ export function useGrid(props) {
   const cellRefs = useRef(new Map()), headerRefs = useRef(new Map());
   const pendingFocus = useRef(false), pendingHeader = useRef(false), returnFocus = useRef(null), suppressClick = useRef(false);
   const validationPending = useRef(false), pasteRequest = useRef(null), dragCleanup = useRef(null);
-  const previousCount = useRef(0), painted = useRef(null), ghostPoint = useRef(null), latest = useRef(null);
+  const previousCount = useRef(0), rangeRows = useRef(null), painted = useRef(null), ghostPoint = useRef(null), latest = useRef(null);
 
   // Columns.
   const groupModel = useMemo(() => compileColumnGroups(columnGroups, columns), [columnGroups, columns]);
@@ -190,12 +192,27 @@ export function useGrid(props) {
   const baseEntryAt = index => {
     const sourceIndex = index + pageOffset;
     if (nodes) return nodes[sourceIndex];
+    if (getEntryAt) return getEntryAt(sourceIndex) ?? {type: 'loading', id: `loading:${sourceIndex}`, depth: 0};
     const row = getRowAt ? getRowAt(sourceIndex) : model[sourceIndex];
     return row === undefined ? {type: 'loading', id: `loading:${sourceIndex}`, depth: 0}
       : {type: 'row', row, id: getRowId(row), depth: 0};
   };
+  const remote = virtualRowCount !== undefined;
+  // Remote rows have no list to search, so the place of an open row is noted when the row is on the screen.
+  const [detailPlaces, setDetailPlaces] = useState(EMPTY_MAP); // row ID → row index
+  const remoteDetails = useMemo(() => {
+    if (!remote || !renderDetailPanel) return null;
+    const ids = new Map([...detailPlaces].filter(([id, index]) => expandedDetails.has(id) && index < dataCount).map(([id, index]) => [index, id]));
+    return ids.size ? {ids, layout: createSparseLayout(dataCount, [...ids.keys()].sort((a, b) => a - b), rowHeight, detailRowHeight)} : null;
+  }, [remote, !renderDetailPanel, detailPlaces, expandedDetails, dataCount, rowHeight, detailRowHeight]);
+  const remoteEntryAt = index => {
+    const dataIndex = remoteDetails.layout.dataIndex(index), entry = {...baseEntryAt(dataIndex), dataIndex};
+    if (!remoteDetails.layout.isDetail(index)) return entry;
+    const id = remoteDetails.ids.get(dataIndex);
+    return entry.type === 'row' && entry.id === id ? {...entry, type: 'detail'} : {type: 'loading', id: `detail:${id}`, dataIndex, depth: 0};
+  };
   const detailEntries = useMemo(() => {
-    if (!renderDetailPanel || !expandedDetails.size) return null;
+    if (!renderDetailPanel || !expandedDetails.size || remote) return null;
     const result = [];
     for (let index = 0; index < dataCount; index++) {
       const entry = baseEntryAt(index);
@@ -203,8 +220,8 @@ export function useGrid(props) {
       if (entry.type === 'row' && expandedDetails.has(entry.id)) result.push({type: 'detail', id: entry.id, row: entry.row, dataIndex: index + pageOffset});
     }
     return result;
-  }, [renderDetailPanel, expandedDetails, dataCount, pageOffset, nodes, model, getRowId]);
-  const count = detailEntries?.length ?? dataCount;
+  }, [renderDetailPanel, expandedDetails, dataCount, pageOffset, nodes, model, getRowId, remote]);
+  const count = detailEntries?.length ?? dataCount + (remoteDetails?.ids.size ?? 0);
   // Pinned rows extend the row index space: negatives above the body, count and up below it.
   const topCount = pinnedTopRows.length, bottomCount = pinnedBottomRows.length;
   const firstRow = 0 - topCount, lastRow = Math.max(firstRow, count + bottomCount - 1);
@@ -213,11 +230,12 @@ export function useGrid(props) {
     : {type: 'pinned', section, row, rowId: getRowId(row), id: `${section}:${getRowId(row)}`, depth: 0};
   const entryAt = index => index < 0 ? pinnedEntry('top', pinnedTopRows[index + topCount])
     : index >= count ? pinnedEntry('bottom', pinnedBottomRows[index - count])
-    : detailEntries ? detailEntries[index] : baseEntryAt(index);
+    : detailEntries ? detailEntries[index] : remoteDetails ? remoteEntryAt(index) : baseEntryAt(index);
 
   // Geometry.
   // Variable heights (detail panels or getRowHeight) need a prefix layout; fixed rows stay O(1).
   const detailLayout = useMemo(() => {
+    if (remoteDetails) return remoteDetails.layout;
     if (!detailEntries && !getRowHeight) return null;
     return createSizedLayout(count, index => {
       const entry = detailEntries ? detailEntries[index] : baseEntryAt(index);
@@ -230,7 +248,7 @@ export function useGrid(props) {
     });
     // baseEntryAt reads the dependencies listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detailEntries, getRowHeight, count, rowHeight, detailRowHeight, nodes, model, getRowAt, pageOffset, getRowId]);
+  }, [remoteDetails, detailEntries, getRowHeight, count, rowHeight, detailRowHeight, nodes, model, getRowAt, pageOffset, getRowId]);
   const rowOffset = index => detailLayout ? detailLayout.offset(index) : index * rowHeight;
   const rowSize = index => detailLayout && index >= 0 && index < count ? detailLayout.height(index) : rowHeight;
   const footers = plugins.filter(plugin => plugin.renderFooter);
@@ -305,8 +323,24 @@ export function useGrid(props) {
     return () => observer.disconnect();
   }, [syncScroll]);
   useEffect(() => () => {dragCleanup.current?.(); pasteRequest.current?.abort();}, []);
-  useEffect(() => {onViewportChange?.({start: start + pageOffset, end: end + pageOffset});},
-    [start, end, pageOffset, onViewportChange]);
+  const firstLoaded = remoteDetails ? remoteDetails.layout.dataIndex(start) : start + pageOffset;
+  const lastLoaded = !remoteDetails ? end + pageOffset : end > start ? remoteDetails.layout.dataIndex(end - 1) + 1 : firstLoaded;
+  useEffect(() => {onViewportChange?.({start: firstLoaded, end: lastLoaded});}, [firstLoaded, lastLoaded, onViewportChange]);
+  useBrowserLayoutEffect(() => {
+    if (!remote || !renderDetailPanel || !(expandedDetails.size || detailPlaces.size)) return;
+    const next = new Map(detailPlaces), seen = new Set();
+    let changed = false;
+    for (const {entry, index: position} of bodyRows) {
+      if (entry.type !== 'row' || seen.has(entry.id)) continue;
+      seen.add(entry.id);
+      const dataIndex = entry.dataIndex ?? position;
+      // Another row took this place, for example after the server sorted again.
+      for (const [id, index] of next) if (index === dataIndex && id !== entry.id) {next.delete(id); changed = true;}
+      if (expandedDetails.has(entry.id) && next.get(entry.id) !== dataIndex) {next.set(entry.id, dataIndex); changed = true;}
+    }
+    for (const id of next.keys()) if (!expandedDetails.has(id)) {next.delete(id); changed = true;}
+    if (changed) setDetailPlaces(next);
+  });
   useEffect(() => {
     // A filtered/page-changed model may be shorter than the prior scroll position.
     const el = viewport.current;
@@ -325,7 +359,14 @@ export function useGrid(props) {
     if (button) {button.focus({preventScroll: true}); pendingHeader.current = false;}
   }, [headerFocus, scroll.left]);
   useEffect(() => {
-    setRange(null); setEditing(null);
+    // Live updates replace the rows all the time. The selection and an open editor survive while their cells are still there.
+    if (range && (rangeRows.current?.columns !== displayColumns || rangeRows.current.key !== rangeKey(range))) setRange(null);
+    if (editing) {
+      let index = remote ? start : 0;
+      const last = remote ? end : count, found = entry => entry?.type === 'row' && entry.id === editing.id;
+      while (index < last && !found(entryAt(index))) index++;
+      if (index >= last || !displayColumns.some(column => column.id === editing.columnId)) setEditing(null);
+    }
     const oldCount = previousCount.current;
     previousCount.current = count;
     setFocus(previous => {
@@ -374,7 +415,8 @@ export function useGrid(props) {
     revealColumn(next.col);
     syncScroll();
   };
-  const selectRange = next => {setRange(next); onCellRangeChange?.(next);};
+  const rangeKey = box => box && [box.anchor, box.focus].map(cell => `${typeof entryAt(cell.row)?.id}:${entryAt(cell.row)?.id}`).join('\n');
+  const selectRange = next => {setRange(next); rangeRows.current = {key: rangeKey(next), columns: displayColumns}; onCellRangeChange?.(next);};
 
   // Selection.
   const candidateIds = useMemo(() => {
@@ -406,7 +448,7 @@ export function useGrid(props) {
   };
   const showAllColumns = () => changeColumns(Object.fromEntries(columns.map(column => [column.id, {hidden: false}])));
   const nameOf = id => {const column = columns.find(item => item.id === id); return column?.header ?? id;};
-  const hierarchical = !!(groupBy.length || treeParentId);
+  const hierarchical = !!(groupBy.length || treeParentId || getEntryAt);
   const isExpandable = entry => entry.type === 'group' || !!entry.treeChildren;
   const isExpanded = entry => openIds === 'all' || openIds.has(entry.id);
   const expandedList = () => expanded !== 'all' ? [...expanded]

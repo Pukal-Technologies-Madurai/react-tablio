@@ -60,3 +60,12 @@ export function makeEmployees(count: number): Employee[] {
     email: `employee.${index + 1}@example.com`,
   }));
 }
+
+/** Stands in for the network in the remote demos, and stops when the request is cancelled. */
+export function wait(milliseconds: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const abort = () => { clearTimeout(timer); reject(new DOMException('Aborted', 'AbortError')); };
+    const timer = setTimeout(() => { signal?.removeEventListener('abort', abort); resolve(); }, milliseconds);
+    if (signal?.aborted) abort(); else signal?.addEventListener('abort', abort, { once: true });
+  });
+}

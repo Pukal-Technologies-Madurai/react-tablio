@@ -20,7 +20,7 @@ const shadcnGrid = `<DataGrid theme={isDark ? 'dark' : 'light'}
 
 export default function Integrations() {
   return <article>
-    <div className="breadcrumb"><Link to="/">Documentation</Link><span>/</span><strong>Next.js, Tailwind &amp; shadcn/ui</strong></div>
+    <div className="breadcrumb"><Link to="/docs">Documentation</Link><span>/</span><strong>Next.js, Tailwind &amp; shadcn/ui</strong></div>
     <header className="page-heading"><div className="eyebrow">Integrations</div><h1>Next.js, Tailwind and shadcn/ui.</h1><p>The code on this page comes from <a href={source}>one small app</a> that you can copy and run.</p></header>
     <section className="doc-section" id="choose"><h2>Grid or hooks?</h2><ul className="prose-list">
       <li><strong><code>DataGrid</code></strong> is a finished grid. Match its colors to your site and use it as it is.</li>

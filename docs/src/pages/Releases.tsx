@@ -5,10 +5,9 @@ import ExamplePreview from '../components/ExamplePreview';
 import NotFound from './NotFound';
 import { examples } from '../examples/registry';
 import { packageName, packageVersion } from '../version';
-import { docsUrl, findVersion, releases, type Release } from '../versions';
+import { docsUrl, findVersion, formatDate, releases, type Release } from '../versions';
 
 const source = 'https://github.com/Pukal-Technologies-Madurai/react-tablio/blob/main/';
-const formatDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
 
 /** `code`, **bold** and [links](url) inside one changelog line. */
 function Inline({ text }: { text: string }) {
@@ -47,7 +46,7 @@ export function ReleasePage() {
   if (!release) return <NotFound />;
   const live = release.version === packageVersion ? examples.filter(item => published?.examples.includes(item.id)) : [];
   return <article>
-    <div className="breadcrumb"><Link to="/">Documentation</Link><span>/</span><Link to="/releases">Release notes</Link><span>/</span><strong>v{release.version}</strong></div>
+    <div className="breadcrumb"><Link to="/docs">Documentation</Link><span>/</span><Link to="/releases">Release notes</Link><span>/</span><strong>v{release.version}</strong></div>
     <header className="page-heading"><div className="eyebrow">v{release.version}</div><h1>{release.title ?? `Version ${release.version}`}</h1><ReleaseMeta version={release.version} /></header>
     <section className="doc-section"><h2>What changed</h2><Notes release={release} /></section>
     {live.length > 0 && <section className="doc-section" id="try-it"><h2>Try it</h2>
@@ -59,9 +58,9 @@ export function ReleasePage() {
 
 export default function Releases() {
   return <article>
-    <div className="breadcrumb"><Link to="/">Documentation</Link><span>/</span><strong>Release notes</strong></div>
+    <div className="breadcrumb"><Link to="/docs">Documentation</Link><span>/</span><strong>Release notes</strong></div>
     <header className="page-heading"><div className="eyebrow">Versions</div><h1>Release notes</h1>
-      <p>What changed in each version, with examples. Every version published to npm keeps its own documentation; switch with the version menu at the top of the page.</p></header>
+      <p>What changed in each version, with examples. Every version published to npm keeps its own documentation; <Link to="/versions">choose a version</Link>.</p></header>
     {releases.map(release => <section className="doc-section release-entry" key={release.version} id={`v${release.version}`}>
       <h2><Link to={`/releases/${release.version}`}>v{release.version}</Link>{release.title && <span>{release.title}</span>}</h2>
       <ReleaseMeta version={release.version} /><Notes release={release} /><ReleaseExamples version={release.version} />

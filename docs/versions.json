@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.7.0",
+    "date": "2026-12-30",
+    "title": "Advanced data",
+    "examples": [
+      "remote-tree",
+      "remote-groups",
+      "remote-pivot",
+      "live-updates",
+      "optimistic-editing",
+      "remote-details"
+    ]
+  },
+  {
     "version": "0.6.0",
     "date": "2026-12-30",
     "title": "Headless hooks and plugins",
@@ -7,6 +20,48 @@
       "headless",
       "plugins",
       "custom-rendering"
+    ],
+    "pages": [
+      "/",
+      "/getting-started",
+      "/playground",
+      "/integrations",
+      "/theming",
+      "/themes",
+      "/releases",
+      "/api",
+      "/features",
+      "/performance",
+      "/examples/headless",
+      "/examples/plugins",
+      "/examples/custom-rendering",
+      "/examples/layout",
+      "/examples/async-validation",
+      "/examples/custom-editors",
+      "/examples/extension",
+      "/examples/charts",
+      "/examples/worker",
+      "/examples/models",
+      "/examples/colors",
+      "/examples/controls",
+      "/examples/history",
+      "/examples/details",
+      "/examples/state",
+      "/examples/basic",
+      "/examples/filtering",
+      "/examples/selection",
+      "/examples/editing",
+      "/examples/excel-print",
+      "/examples/filter-builder",
+      "/examples/batch-editing",
+      "/examples/conditional-formatting",
+      "/examples/fill-reorder",
+      "/examples/columns",
+      "/examples/grouping",
+      "/examples/custom-cells",
+      "/examples/million-rows",
+      "/examples/virtualization",
+      "/examples/remote"
     ]
   },
   {

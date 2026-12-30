@@ -5,6 +5,7 @@ import ExamplePreview from '../components/ExamplePreview';
 import PropsTable from '../components/PropsTable';
 import NotFound from './NotFound';
 import { packageVersion } from '../version';
+import { categories, categoryOf } from '../navigation';
 import { exampleRelease } from '../versions';
 
 export default function ExamplePage() {
@@ -12,10 +13,11 @@ export default function ExamplePage() {
   const example = examples.find(item => item.id === id);
   if (!example) return <NotFound />;
   const release = exampleRelease(example.id);
-  const next = examples[(examples.indexOf(example) + 1) % examples.length];
+  const category = categoryOf(`/examples/${example.id}`)!;
+  const order = categories.flatMap(item => item.pages), next = order[(order.findIndex(page => page.to === `/examples/${example.id}`) + 1) % order.length];
   return <article key={example.id}>
-    <div className="breadcrumb"><Link to="/">Documentation</Link><span>/</span><span>Examples</span><span>/</span><strong>{example.shortTitle}</strong></div>
-    <header className="page-heading"><div className="eyebrow">{example.category} example{release && <Link className="example-release" to={`/releases/${release.version}`}>{release.version === packageVersion ? 'New in' : 'Since'} v{release.version}</Link>}</div>
+    <div className="breadcrumb"><Link to="/docs">Documentation</Link><span>/</span><span>{category.title}</span><span>/</span><strong>{example.shortTitle}</strong></div>
+    <header className="page-heading">{release && <p className="example-tag"><Link className="example-release" to={`/releases/${release.version}`}>{release.version === packageVersion ? 'New in' : 'Since'} v{release.version}</Link></p>}
       <h1>{example.title}</h1><p>{example.description}</p>
       <div className="tag-list">{example.tags.map(tag => <span key={tag}><CheckCircle2 size={13} />{tag}</span>)}</div>
     </header>
@@ -25,6 +27,6 @@ export default function ExamplePage() {
       <ul className="try-list">{example.instructions.map(instruction => <li key={instruction}><CheckCircle2 size={18} /><span>{instruction}</span></li>)}</ul>
     </section>
     <section className="doc-section" id="key-props"><div className="section-heading"><h2>Key props</h2><Link to="/api">Full API reference</Link></div><PropsTable rows={example.props} /></section>
-    <div className="next-page"><div><BookOpen size={20} /><span>Keep exploring</span></div><Link to={`/examples/${next.id}`}>{next.title}</Link></div>
+    <div className="next-page"><div><BookOpen size={20} /><span>Keep exploring</span></div><Link to={next.to}>{next.title}</Link></div>
   </article>;
 }

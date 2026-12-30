@@ -1,19 +1,19 @@
 {
-  "package": "@tablio/react@0.6.0",
-  "measuredAt": "2026-12-29T17:10:22.616Z",
+  "package": "@tablio/react@0.7.0",
+  "measuredAt": "2026-12-30T05:12:11.036Z",
   "results": [
     {
       "entry": "@tablio/react",
-      "minified": 95838,
-      "gzip": 35100,
-      "brotli": 31435,
-      "budgetGzip": 36864
+      "minified": 103513,
+      "gzip": 37957,
+      "brotli": 33841,
+      "budgetGzip": 39936
     },
     {
       "entry": "@tablio/react/core",
-      "minified": 3008,
-      "gzip": 1495,
-      "brotli": 1341,
+      "minified": 4279,
+      "gzip": 1972,
+      "brotli": 1767,
       "budgetGzip": 2048
     },
     {
@@ -32,10 +32,17 @@
     },
     {
       "entry": "@tablio/react/datasource",
-      "minified": 5044,
-      "gzip": 2028,
-      "brotli": 1830,
-      "budgetGzip": 3072
+      "minified": 17946,
+      "gzip": 7023,
+      "brotli": 6420,
+      "budgetGzip": 8192
+    },
+    {
+      "entry": "@tablio/react/live",
+      "minified": 2500,
+      "gzip": 1271,
+      "brotli": 1143,
+      "budgetGzip": 2048
     },
     {
       "entry": "@tablio/react/worker",
@@ -76,14 +83,14 @@
       "entry": "@tablio/react/formatting",
       "minified": 5897,
       "gzip": 2438,
-      "brotli": 2206,
+      "brotli": 2208,
       "budgetGzip": 4096
     },
     {
       "entry": "@tablio/react/headless",
       "minified": 21850,
-      "gzip": 8593,
-      "brotli": 7847,
+      "gzip": 8594,
+      "brotli": 7836,
       "budgetGzip": 10240
     },
     {
@@ -102,9 +109,9 @@
     },
     {
       "entry": "@tablio/react/style.css",
-      "minified": 17529,
-      "gzip": 4118,
-      "brotli": 3617,
+      "minified": 17781,
+      "gzip": 4176,
+      "brotli": 3676,
       "budgetGzip": 4608
     }
   ]

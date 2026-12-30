@@ -2,7 +2,7 @@
 //   npm run docs:archive -- 0.5.0 <git tag or commit of that release>
 // It takes the docs as they were at that commit, installs that version of the package from npm, builds,
 // and copies the result to docs/public/v/<version>/,
-// and lists their pages in docs/versions.json for the version menu.
+// and lists their pages in docs/versions.json for the version page.
 import {execFileSync, spawnSync} from 'node:child_process';
 import {cpSync, existsSync, lstatSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -48,7 +48,10 @@ try {
 } finally {rmSync(work, {recursive: true, force: true, maxRetries: 5, retryDelay: 200});}
 
 const examples = [...show('docs/src/examples/registry.ts').matchAll(/^\s+id: '([\w-]+)', title:/gm)].map(match => `/examples/${match[1]}`);
-const pages = [...show('docs/src/App.tsx').matchAll(/\{ to: '(\/[\w-]*)'/g)].map(match => match[1]);
-entry.pages = [...pages, ...examples];
+// The page list moved out of App.tsx after 0.6.0.
+let pageSource;
+try { pageSource = show('docs/src/navigation.ts'); } catch { pageSource = show('docs/src/App.tsx'); }
+const pages = [...pageSource.matchAll(/\{ to: '(\/[\w-]*)'/g)].map(match => match[1]);
+entry.pages = [...new Set([...pages, ...examples])];
 writeFileSync(versionsPath, JSON.stringify(versions, null, 2) + '\n');
 console.log(`Archived ${version}: ${entry.pages.length} pages`);

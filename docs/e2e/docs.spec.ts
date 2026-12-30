@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 const routes = [
   ['extension', 'Accessors, events & overlays'],
@@ -16,23 +16,101 @@ const routes = [
   ['custom-editors', 'Custom editors & labelled options'],
   ['excel-print', 'Excel, print & PDF'], ['filter-builder', 'Filter builder'], ['batch-editing', 'Batch editing'],
   ['conditional-formatting', 'Conditional formatting'], ['fill-reorder', 'Fill handle & row dragging'],
+  ['remote-tree', 'Tree data from the server'], ['remote-groups', 'Grouping on the server'], ['remote-pivot', 'Pivot on the server'],
+  ['live-updates', 'Live updates'], ['optimistic-editing', 'Optimistic editing'], ['remote-details', 'Details from the server'],
   ['headless', 'Headless table'], ['plugins', 'Plugins'], ['custom-rendering', 'Custom rendering & reusable editors'],
 ];
 
-test('home renders the package and source tabs', async ({ page }, testInfo) => {
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+test('the landing page runs live tables without errors', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('better data');
-  await expect(page.getByRole('grid', { name: 'Employee directory' })).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath('overview-desktop.png'), fullPage: true });
-  await page.getByRole('button', { name: 'View code' }).click();
-  await expect(page.getByLabel('BasicExample.tsx source code')).toContainText('export default function BasicExample');
-  await page.getByRole('button', { name: 'columns.tsx', exact: true }).click();
-  await expect(page.getByLabel('columns.tsx source code')).toContainText('GridColumn');
-  await page.getByRole('button', { name: 'Preview', exact: true }).click();
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(page.getByText('Page 2 of 4')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tables people want to read.');
+  // The headline is a column that can be resized, also from the keyboard.
+  const handle = page.getByRole('separator', { name: 'Resize the headline columns' });
+  await handle.focus(); await page.keyboard.press('End');
+  await expect(handle).toHaveAttribute('aria-valuenow', '66');
+  const prices = page.getByRole('grid', { name: 'Live prices' });
+  await prices.scrollIntoViewIfNeeded();
+  const before = await prices.innerText();
+  await expect.poll(() => prices.innerText()).not.toBe(before);
+  await page.getByRole('button', { name: 'Pause prices' }).click();
+  const paused = await prices.innerText();
+  await page.waitForTimeout(1200);
+  expect(await prices.innerText()).toBe(paused);
+  const league = page.getByRole('grid', { name: 'League' });
+  await page.getByRole('button', { name: 'Most goals' }).scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: 'Most goals' }).click();
+  await expect(league.getByRole('columnheader', { name: 'For' })).toHaveAttribute('aria-sort', 'descending');
+  const ads = page.getByRole('grid', { name: 'Classified ads' });
+  await ads.getByRole('gridcell', { name: '$95' }).dblclick();
+  await ads.getByLabel('Edit Price').fill('0');
+  await page.keyboard.press('Enter');
+  await expect(ads.getByRole('alert')).toContainText('above 0');
+  await ads.getByLabel('Edit Price').fill('80');
+  await page.keyboard.press('Enter');
+  await expect(ads.getByRole('gridcell', { name: '$80' })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(ads.getByRole('gridcell', { name: '$95' })).toBeVisible();
+  await page.getByRole('button', { name: 'Music chart' }).click();
+  await expect(page.getByRole('grid', { name: 'Music chart' })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('landing.png') });
+  expect(errors).toEqual([]);
+});
+
+test('live prices wait for a click when the system asks for less motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Start prices' })).toBeVisible();
+});
+
+test('dark mode follows the system until it is chosen, and is remembered', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/#/examples/basic');
+  const root = page.locator('html'), toggle = page.getByRole('button', { name: 'Dark mode' });
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('.sg-grid')).toHaveCSS('background-color', 'rgb(16, 32, 27)');
+  await toggle.click();
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('the topic menu previews, filters and opens a category menu', async ({ page }, testInfo) => {
+  await page.goto('/#/docs');
+  const tile = page.getByRole('link', { name: /^Column controls/ }), preview = tile.locator('.mini');
+  await expect(preview).toHaveCSS('opacity', '0');
+  await tile.hover();
+  await expect(preview).toHaveCSS('opacity', '1');
+  await expect(preview.locator('i').nth(1)).toHaveCSS('animation-name', 'right');
+  await page.screenshot({ path: testInfo.outputPath('drawer-hover.png') });
+  await page.getByRole('searchbox', { name: 'Filter topics' }).fill('excel');
+  await expect(page.locator('.tile')).toHaveCount(1);
+  await page.getByRole('searchbox', { name: 'Filter topics' }).fill('');
+  await tile.click();
+  const menu = page.getByRole('navigation', { name: 'Documentation navigation' });
+  await expect(menu.getByRole('heading', { name: 'Find & organize' })).toBeVisible();
+  // Only the pages of this category, not all of them.
+  await expect(menu.locator('.nav-group a')).toHaveCount(7);
+  await menu.getByRole('link', { name: 'All topics' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'What do you want to build?' })).toBeVisible();
+});
+
+test('every themed table renders and shows its code', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/#/showcase');
+  const cards = page.locator('.themed');
+  await expect(cards).toHaveCount(16);
+  for (const card of await cards.all()) {
+    await card.scrollIntoViewIfNeeded();
+    await expect(card.locator('.sg-viewport .sg-row').first()).toBeVisible();
+  }
+  await cards.first().getByRole('button', { name: 'View code' }).click();
+  await expect(cards.first().getByLabel('IncomeStatement.tsx source code')).toContainText("from '@tablio/react'");
   expect(errors).toEqual([]);
 });
 
@@ -55,7 +133,7 @@ for (const [id, title] of routes) {
 }
 
 test('search navigation, empty results, and back navigation', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/docs');
   await page.getByRole('button', { name: /Search documentation/ }).click();
   await page.getByRole('textbox', { name: 'Search pages' }).fill('no-match-page');
   await expect(page.getByText('No pages found.', { exact: false })).toBeVisible();
@@ -64,7 +142,7 @@ test('search navigation, empty results, and back navigation', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Inline editing', exact: true })).toBeVisible();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await page.goBack();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('better data');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('What do you want to build?');
 });
 
 test('a third-party date picker works as a cell editor', async ({ page }) => {
@@ -111,18 +189,22 @@ test('real browser filtering, editing, CSV export, and deep scrolling', async ({
   expect(await page.locator('.sg-row').count()).toBeLessThan(30);
 });
 
-test('mobile navigation and grid stay inside the page', async ({ page }, testInfo) => {
+test('mobile pages and their menu stay inside the screen', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.screenshot({ path: testInfo.outputPath('overview-mobile.png'), fullPage: true });
+  for (const path of ['/', '/#/docs', '/#/showcase', '/#/versions', '/#/examples/filtering']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeAttached();
+    expect(await overflow(page), path).toBeLessThanOrEqual(0);
+  }
   await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
-  await page.getByRole('navigation', { name: 'Documentation navigation' }).getByRole('link', { name: 'Filtering & search' }).click();
-  await expect(page.getByRole('heading', { name: 'Filtering & search' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Open navigation', exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Documentation navigation' }).getByRole('link', { name: 'Filter builder' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Filter builder' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Site menu' }).getByRole('link', { name: 'Themed tables' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tables dressed for the job' })).toBeVisible();
+  await page.goto('/#/examples/filtering');
   await page.getByRole('button', { name: 'View code' }).click();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: testInfo.outputPath('source-mobile.png'), fullPage: true });
 });
 
@@ -205,9 +287,9 @@ test('built-in controls theme and mobile full screen work in the documentation s
   await page.screenshot({path: testInfo.outputPath('controls-mobile-dark.png'), fullPage: true});
 });
 
-test('the overview grid fills its card, lines up its headers and opens a column menu', async ({ page }, testInfo) => {
-  await page.goto('/');
-  const card = page.locator('#live-example'), header = card.getByRole('columnheader', { name: 'Role', exact: true });
+test('the basic grid fills its card, lines up its headers and opens a column menu', async ({ page }, testInfo) => {
+  await page.goto('/#/examples/basic');
+  const card = page.locator('.example-card'), header = card.getByRole('columnheader', { name: 'Role', exact: true });
   await header.scrollIntoViewIfNeeded();
   // The label and the cell text below it start at the same place.
   const textLeft = (selector: string) => card.locator(selector).first().evaluate(element => {
@@ -226,13 +308,15 @@ test('the overview grid fills its card, lines up its headers and opens a column 
   await page.screenshot({ path: testInfo.outputPath('overview-panel.png') });
 });
 
-test('the version menu opens the same page in an older version and back', async ({ page }, testInfo) => {
+test('the version page opens the same page in an older version and back', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/#/examples/columns');
-  await page.getByRole('button', { name: /Choose another version/ }).click();
-  await page.screenshot({ path: testInfo.outputPath('version-menu.png') });
-  await page.getByRole('link', { name: /v0\.5\.0/ }).click();
+  await page.getByRole('link', { name: /Choose another version/ }).click();
+  await expect(page.getByText('You will open Column controls')).toBeVisible();
+  await page.getByText('1 earlier release in 0.5').click();
+  await page.screenshot({ path: testInfo.outputPath('versions.png') });
+  await page.getByRole('link', { name: /^v0\.5\.0/ }).click();
   await expect(page).toHaveURL(/\/v\/0\.5\.0\/index\.html#\/examples\/columns$/);
   const bar = page.getByRole('complementary', { name: 'Documentation version' });
   await expect(bar).toContainText('v0.5.0');
@@ -252,16 +336,10 @@ test('release notes list every version and run the new examples', async ({ page 
   await page.goto('/#/releases');
   await expect(page.getByRole('heading', { level: 1, name: 'Release notes' })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('releases.png') });
-  await page.getByRole('main').getByRole('link', { name: 'v0.6.0', exact: true }).click();
-  await expect(page.locator('.headless-table')).toBeVisible();
-  await expect(page.locator('.release-example')).toHaveCount(3);
+  await page.getByRole('main').getByRole('link', { name: 'v0.7.0', exact: true }).click();
+  await expect(page.locator('.release-example')).toHaveCount(6);
   await expect(page.locator('.release-example .sg-grid').last()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('release.png'), fullPage: true });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: /Choose another version/ }).click();
-  await expect(page.getByRole('link', { name: /v0\.5\.0/ })).toBeInViewport({ ratio: 1 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.screenshot({ path: testInfo.outputPath('version-mobile.png') });
 });
 
 test('a header dropped on the group bar groups the rows', async ({ page }, testInfo) => {
@@ -292,37 +370,54 @@ test('a header dropped on the group bar groups the rows', async ({ page }, testI
   await expect(page.getByText('Page 1 of 4')).toBeVisible();
 });
 
-test('every version has the version menu and can reach every other version', async ({ page }, testInfo) => {
+const versions = ['0.7.0', '0.6.0', '0.5.1', '0.5.0', '0.2.0-beta.1'];
+const urlOf = (version: string) => version === versions[0] ? '/index.html' : `/v/${version}/index.html`;
+function collectErrors(page: Page) {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  const versions = ['0.6.0', '0.5.1', '0.5.0', '0.2.0-beta.1'];
-  const urlOf = (version: string) => version === '0.6.0' ? '/index.html' : `/v/${version}/index.html`;
-  for (const from of versions) for (const to of versions.filter(version => version !== from)) {
+  return errors;
+}
+for (const from of versions) test(`version ${from} can reach every other version, on the same page`, async ({ page }) => {
+  const errors = collectErrors(page);
+  for (const to of versions.filter(version => version !== from)) {
     await page.goto(`${urlOf(from)}#/examples/editing`);
-    const button = page.getByRole('button', { name: `Version ${from}. Choose another version` });
-    await button.click();
-    await page.getByRole('banner').getByRole('link', { name: new RegExp(`^v${to.replaceAll('.', '\\.')}`) }).click();
-    await expect(page.getByRole('button', { name: `Version ${to}. Choose another version` })).toBeVisible();
-    expect(new URL(page.url()).pathname + new URL(page.url()).hash).toBe(`${urlOf(to)}#/examples/editing`.replace(/^\/index\.html/, new URL(page.url()).pathname));
+    await page.getByRole('link', { name: `v${from}. Choose another version` }).click();
+    await page.getByRole('searchbox', { name: 'Find a version' }).fill(to);
+    await page.getByRole('main').getByRole('link', { name: new RegExp(`^v${to.replaceAll('.', '\\.')}`) }).click();
+    await expect(page.getByRole('link', { name: `v${to}. Choose another version` })).toBeVisible();
+    expect(new URL(page.url()).hash).toBe('#/examples/editing');
+    expect(page.url()).toContain(to === versions[0] ? '4173/' : `/v/${to}/`);
     await expect(page.getByRole('grid').first()).toBeVisible();
   }
-  // Moving around inside an old version keeps the menu and updates its links.
-  await page.goto('/v/0.5.0/index.html#/examples/editing');
-  const button = page.getByRole('button', { name: /Choose another version/ });
-  await page.getByRole('navigation', { name: 'Documentation navigation' }).getByRole('link', { name: 'Row selection' }).or(page.getByRole('navigation').getByRole('link', { name: 'Selection & export' })).first().click();
-  await button.click();
-  await expect(page.getByRole('link', { name: /^v0\.2\.0-beta\.1/ })).toHaveAttribute('href', /0\.2\.0-beta\.1\/index\.html#\/examples\/selection$/);
-  await page.waitForTimeout(200);
-  await page.screenshot({ path: testInfo.outputPath('old-menu.png') });
-  await page.keyboard.press('Escape');
-  await expect(button).toBeFocused();
-  await expect(button).toHaveAttribute('aria-expanded', 'false');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await button.click();
-  await expect(page.getByRole('link', { name: /^v0\.6\.0/ })).toBeInViewport({ ratio: 1 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);
+});
+
+test('an old version remembers where the reader is', async ({ page }, testInfo) => {
+  const errors = collectErrors(page);
+  // Moving around inside an old version updates its link.
+  await page.goto('/v/0.5.0/index.html#/examples/editing');
+  await page.getByRole('navigation', { name: 'Documentation navigation' }).getByRole('link', { name: 'Selection & export' }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: testInfo.outputPath('old-version-mobile.png') });
+  await page.getByRole('link', { name: /Choose another version/ }).click();
+  await expect(page.getByText('You will open Selection & export')).toBeVisible();
+  // The version the reader came from is not hidden inside a closed group.
+  await expect(page.getByRole('link', { name: /^v0\.5\.0/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^v0\.5\.0/ })).toHaveAttribute('aria-current', 'true');
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  // The old home page opens the topic menu.
+  await page.goto('/v/0.5.0/index.html#/');
+  await page.getByRole('link', { name: /Go to the latest version/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'What do you want to build?' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('code samples keep each line on one line', async ({ page }) => {
+  // Highlighting adds class names such as `spread`, which site styles must not use.
+  await page.goto('/#/theming');
+  const heights = await page.locator('.code-block .token-line').evaluateAll(lines => lines.map(line => Math.round(line.getBoundingClientRect().height)));
+  expect(Math.max(...heights)).toBeLessThan(40);
 });
 
 test('the colors example recolors the grid, and the guide shows every ready-made set', async ({ page }, testInfo) => {
@@ -343,4 +438,76 @@ test('the colors example recolors the grid, and the guide shows every ready-made
   await expect(page.locator('.sg-grid')).toHaveCount(12);
   await expect(page.locator('.sg-grid .pg-group').first()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('theming.png'), fullPage: true });
+});
+
+test('server trees and groups load what is opened', async ({ page }, testInfo) => {
+  await page.goto('/#/examples/remote-tree');
+  await expect(page.getByRole('row', { name: /North 1 Warehouse/ })).toBeVisible();
+  await page.getByRole('row', { name: /North 1 Warehouse/ }).getByRole('button', { name: 'Expand row' }).click();
+  await expect(page.getByRole('row', { name: /Shelf 1 Shelf/ })).toBeVisible();
+  // A jump into the middle of 5,000 shelves loads that part only.
+  await page.locator('.sg-viewport').evaluate(element => { element.scrollTop = 90000; });
+  await expect(page.getByRole('row', { name: /Shelf 24\d\d Shelf/ }).first()).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('remote-tree.png') });
+  await expect(page.getByRole('status').filter({ hasText: 'requests' })).toHaveText(/^[3-6] requests$/);
+
+  await page.goto('/#/examples/remote-groups');
+  await page.getByRole('button', { name: /Design \(/ }).click();
+  await page.getByRole('button', { name: /Active \(/ }).click();
+  await expect(page.getByText('Last request: Design › Active')).toBeVisible();
+  await expect(page.getByText('employee.1@example.com')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('remote-groups.png') });
+  await page.getByLabel('Group by').selectOption('Status only');
+  await expect(page.getByRole('button', { name: /On leave \(/ })).toBeVisible();
+});
+
+test('a server pivot follows its dimensions', async ({ page }) => {
+  await page.goto('/#/examples/remote-pivot');
+  await expect(page.getByRole('columnheader', { name: 'On leave' })).toBeVisible();
+  await page.getByLabel('Across').selectOption('department');
+  await expect(page.getByRole('columnheader', { name: 'Engineering' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'On leave' })).toHaveCount(0);
+});
+
+test('live quotes change and recover from a lost connection', async ({ page }, testInfo) => {
+  await page.goto('/#/examples/live-updates');
+  const updates = () => page.locator('.sg-viewport [role=row] [aria-colindex="4"]').allTextContents().then(list => list.reduce((sum, text) => sum + (Number(text) || 0), 0));
+  await expect.poll(updates).toBeGreaterThan(5);
+  await page.getByRole('button', { name: 'Drop the connection' }).click();
+  await expect(page.getByText('Connection lost, trying again…')).toBeVisible();
+  const before = await updates();
+  await expect(page.getByText('Live', { exact: true })).toBeVisible();
+  await expect.poll(updates).toBeGreaterThan(before);
+  await page.screenshot({ path: testInfo.outputPath('live-updates.png') });
+});
+
+test('a refused edit goes back and can be saved later', async ({ page }, testInfo) => {
+  await page.goto('/#/examples/optimistic-editing');
+  const cell = page.locator('.sg-viewport [role=row]').first().locator('[aria-colindex="2"]');
+  await expect(cell).toHaveText('5.00');
+  await page.getByLabel('Let saving fail').check();
+  await cell.dblclick();
+  await page.keyboard.press('Control+A'); await page.keyboard.type('42'); await page.keyboard.press('Enter');
+  await expect(cell).toHaveText('42.00');
+  await expect(cell).toHaveClass(/pg-cell-saving/);
+  await expect(cell).toHaveText('5.00');
+  await expect(cell).toHaveClass(/pg-cell-failed/);
+  await page.screenshot({ path: testInfo.outputPath('optimistic.png') });
+  await page.getByLabel('Let saving fail').uncheck();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(cell).toHaveText('42.00');
+  await expect(page.getByText('Everything is saved')).toBeVisible();
+});
+
+test('order lines load when an order opens, and only once', async ({ page }, testInfo) => {
+  await page.goto('/#/examples/remote-details');
+  await page.getByRole('button', { name: 'Expand details 1', exact: true }).click();
+  await expect(page.getByRole('grid', { name: 'Lines of order 1' })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('remote-details.png') });
+  const viewport = page.locator('.sg-viewport').first();
+  await viewport.evaluate(element => { element.scrollTop = 1500000; });
+  await expect(page.getByRole('grid', { name: 'Lines of order 1' })).toHaveCount(0);
+  await viewport.evaluate(element => { element.scrollTop = 0; });
+  await expect(page.getByRole('grid', { name: 'Lines of order 1' })).toBeVisible();
+  await expect(page.getByText('Requests for order lines: 1')).toBeVisible();
 });

@@ -1,9 +1,10 @@
 {
-  "@tablio/react": 36864,
+  "@tablio/react": 39936,
   "@tablio/react/core": 2048,
   "@tablio/react/charts": 4096,
   "@tablio/react/models": 5120,
-  "@tablio/react/datasource": 3072,
+  "@tablio/react/datasource": 8192,
+  "@tablio/react/live": 2048,
   "@tablio/react/worker": 2048,
   "@tablio/react/formulas": 4096,
   "@tablio/react/excel": 8192,

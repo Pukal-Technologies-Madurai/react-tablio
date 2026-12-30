@@ -95,7 +95,7 @@ export default function Playground() {
   const [settings, setSettings] = useState(initial);
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) => setSettings(current => ({ ...current, [key]: value }));
   return <article>
-    <div className="breadcrumb"><Link to="/">Documentation</Link><span>/</span><strong>Playground</strong></div>
+    <div className="breadcrumb"><Link to="/docs">Documentation</Link><span>/</span><strong>Playground</strong></div>
     <header className="page-heading"><div className="eyebrow">Try it</div><h1>Playground</h1>
       <p>Turn features on and off, then copy the code for the grid you built.</p></header>
     <fieldset className="demo-controls playground-controls">

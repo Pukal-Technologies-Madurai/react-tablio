@@ -22,7 +22,8 @@
 
 <p align="center">
   <a href="https://pukal-technologies-madurai.github.io/react-tablio/"><b>Live Demo</b></a> ·
-  <a href="https://pukal-technologies-madurai.github.io/react-tablio/"><b>Documentation</b></a> ·
+  <a href="https://pukal-technologies-madurai.github.io/react-tablio/#/docs"><b>Documentation</b></a> ·
+  <a href="https://pukal-technologies-madurai.github.io/react-tablio/#/showcase"><b>Themed tables</b></a> ·
   <a href="https://pukal-technologies-madurai.github.io/react-tablio/#/playground"><b>Playground</b></a> ·
   <a href="#interactive-examples"><b>Examples</b></a> ·
   <a href="BENCHMARKS.md"><b>Performance Benchmarks</b></a> ·
@@ -65,6 +66,8 @@ export function Employees() {
 }
 ```
 
+Thank you for choosing Tablio. For the documentation links in your terminal, run `npx @tablio/react`.
+
 That's a sortable, virtualized grid. Add `showToolbar`, `pagination`, `editable` columns, `groupBy` and more as you need them. React 18 or 19 is required; TypeScript types are included and React is not bundled.
 
 ## Key features
@@ -76,7 +79,7 @@ That's a sortable, virtualized grid. Add `showToolbar`, `pagination`, `editable`
 | **Editing** | Text, number, date, select and checkbox editors with `parse`, `validate` and `validateAsync`. Rectangular cell selection, copy, atomic paste and undo/redo. |
 | **Grouping, trees & pivots** | Multi-level row grouping with aggregations, which users can change by dragging a header (`enableGrouping`), tree data, and a `PivotGrid` component. |
 | **Columns** | A right-click header menu, animated drag reorder, columns that fill the grid, resizing (mouse, touch and keyboard), pinning, hiding, nested header groups and pinned top/bottom rows. |
-| **Remote data** | `RemoteDataGrid` with block loading, a bounded LRU cache, deduplication, retries and cancellation. |
+| **Remote data** | `RemoteDataGrid` with block loading, a bounded cache, retries and cancellation. Trees, groups, pivots and row details from the server, live WebSocket updates, and optimistic editing with rollback. |
 | **Web Workers** | Run sorting, filtering and aggregation off the main thread. |
 | **Charts** | Opt-in SVG sparklines and line, bar, scatter and pie charts. |
 | **Formulas** | Experimental numeric calculated columns (`[price] * [quantity]`). |
@@ -92,11 +95,12 @@ Everything ships as native ESM with TypeScript declarations. The headless data e
 
 | Entry point | Contents |
 |---|---|
-| `@tablio/react` | `DataGrid`, `RemoteDataGrid`, `PivotGrid`, `useGridHistory`, `useBatchEditing`, `columnHelper` |
+| `@tablio/react` | `DataGrid`, `RemoteDataGrid`, `PivotGrid`, `RemotePivotGrid`, `RemoteDetail`, `useGridHistory`, `useBatchEditing`, `useRemoteEditing`, `useOptimisticEditing`, `columnHelper` |
 | `@tablio/react/style.css` | Grid styles and themes |
 | `@tablio/react/models` | Headless filtering, grouping, pivoting, trees, pagination and history |
 | `@tablio/react/core` | Core helpers including CSV export |
-| `@tablio/react/datasource` | `createBlockDatasource` for remote loading |
+| `@tablio/react/datasource` | `createBlockDatasource`, `createTreeDatasource`, `createGroupDatasource`, `createPivotDatasource`, `createDetailLoader` |
+| `@tablio/react/live` | `connectLiveUpdates` for WebSocket updates |
 | `@tablio/react/worker` | `createGridWorker` |
 | `@tablio/react/charts` | `Sparkline`, `Chart`, `aggregateChartData` |
 | `@tablio/react/formulas` | `createFormulaEvaluator` |
@@ -301,7 +305,39 @@ The remote grid requests visible windows and retains the current window even whe
 
 Loading has bounded cache, concurrency and pending requests, deduplication, retry and stale-generation rejection. A caller signal cancels that caller's wait; `reset`/`dispose` abort shared transport. Transports must settle after abort before their concurrency slots are reused. `getRows` is for bounded windows, not fetching an entire remote dataset at once.
 
-Remote sorting/filtering must be implemented by your server. Use controlled sort/filter state and call `datasource.reset({sort,filters})` when it changes; the grid cannot infer your backend query contract. Remote grouping/pivoting protocols, live viewport push updates and global server-side selection are not implemented. Client pagination/grouping props cannot be combined with remote virtual rows.
+Remote sorting/filtering must be implemented by your server. Use controlled sort/filter state and call `datasource.reset({sort,filters})` when it changes; the grid cannot infer your backend query contract. Selecting every row on the server is not implemented. Client pagination/grouping props cannot be combined with remote virtual rows.
+
+**Trees, groups and pivots.** Each has its own datasource, and the server answers one level at a time:
+
+```tsx
+const tree = createTreeDatasource({getRowId, hasChildren: row => row.childCount > 0,
+  load: ({parentId, startRow, endRow, query, signal}) => api.children(parentId, startRow, endRow, signal)}); // {rows, rowCount}
+const groups = createGroupDatasource({getRowId, groupBy: ['region', 'city'],
+  // {groups: [{key, rowCount, aggregates}], rowCount}, or {rows, rowCount} when groupKeys is as long as groupBy
+  load: ({groupBy, groupKeys, startRow, endRow, signal}) => api.level(groupBy, groupKeys, startRow, endRow, signal)});
+const pivot = createPivotDatasource({rowGroupBy: ['region'], pivotBy: ['year'], values: [{columnId: 'amount'}],
+  load: ({pivot, startRow, endRow, signal}) => api.pivot(pivot, startRow, endRow, signal)}); // {rows, columns, rowCount}
+
+<RemoteDataGrid datasource={tree} columns={columns} getRowId={getRowId} />
+<RemotePivotGrid datasource={pivot} />
+```
+
+Row IDs must be unique across all levels, and every level must declare its `rowCount`. `refresh({parentId})` loads one branch again.
+
+**Live updates, edits and details.**
+
+```tsx
+const orders = createBlockDatasource({load, getRowId, getRowVersion: row => row.version, prefetchBlocks: 1, maxAge: 60_000});
+const live = connectLiveUpdates({url: 'wss://example.com/orders', target: orders, getRowId}); // live.close() when done
+const lines = createDetailLoader({load: ({id, signal}) => api.lines(id, signal)});
+
+const editing = useRemoteEditing(orders, {columns, save: changes => api.save(changes)}); // reject to roll back
+<RemoteDataGrid datasource={orders} columns={columns} getRowId={getRowId}
+  onCellEdit={editing.onCellEdit} onPasteCells={editing.onPasteCells} getCellFormat={editing.getCellFormat}
+  renderDetailPanel={({row, rowId}) => <RemoteDetail loader={lines} id={rowId} row={row}>{({data}) => <Lines rows={data} />}</RemoteDetail>} />
+```
+
+A message holds `{add, update, patch, upsert, remove}`; use `parse` for another format. Changed rows are replaced in the cache and keep their place. Added and removed rows shift the others, so they cause a refresh. Detail panels are not available inside remote trees and groups. Full example: [examples/live.tsx](examples/live.tsx).
 
 </details>
 
@@ -443,7 +479,7 @@ Version 0.6.0, measured in headless Chromium on an AMD Ryzen 7 7435HS laptop, me
 
 - 1,000 columns mount in 90 ms and scroll horizontally at 60 FPS (column virtualization).
 - 10,000 live row updates per second keep 60 FPS.
-- The main entry point is **34.3 KB gzip** (`npm run size`).
+- The main entry point is **37.1 KB gzip** in 0.7.0 (`npm run size`).
 - CI fails a pull request that misses a budget: 10K-row render < 200 ms, scrolling ≥ 55 FPS, edit commit < 50 ms.
 
 Numbers on your hardware will differ. Run `npm run benchmark:browser` to measure them. No comparisons with other grids are published yet.
@@ -483,7 +519,7 @@ Tablio is pre-1.0, and the API can still change before 1.0.
 - **Performance:** budgets for render time, scrolling and edit latency are checked in CI, but only in Chromium. Results are from one machine; see [BENCHMARKS.md](BENCHMARKS.md).
 - **Formulas:** experimental. They are numeric only and are not Excel formulas.
 - **Excel and PDF:** exports hold values and number formats, not grid colors, groups or formulas. PDFs are made through the browser's print dialog.
-- **Not included yet:** rich clipboard formats, remote grouping/pivoting, live push updates and server-side selection.
+- **Not included yet:** rich clipboard formats, selection of every row on a server, and detail panels inside remote trees and groups.
 
 Saved views from 0.2.0-alpha.1 are upgraded when restored. React Tablio is original code. It is not an AG Grid fork or a drop-in API replacement.
 
@@ -495,9 +531,10 @@ Tablio is heading for a stable 1.0. Upcoming releases focus on:
 - **0.4.0 — Performance:** published, reproducible browser and memory benchmarks, bundle-size tracking, faster sorting and variable row heights.
 - **0.5.0 — Business features:** Excel import/export, printing and PDF, a filter builder, batch editing, conditional formatting, a fill handle, row dragging and a theme builder. 0.5.1 adds the column menu, animated column dragging and user grouping.
 - **0.6.0 — Architecture:** headless hooks, plugins, custom rendering, reusable editors, and examples for Next.js, Tailwind CSS and shadcn/ui.
+- **0.7.0 — Advanced data:** trees, groups, pivots and details from the server, live WebSocket updates, optimistic editing with rollback, and a better cache.
 - **0.7.0 and later:** server-side grouping, pivoting and tree data, live updates, and accessibility acceptance testing.
 
-[ROADMAP.md](ROADMAP.md) has the detailed priorities and release acceptance criteria. [feature-coverage.json](feature-coverage.json) tracks 64 provisional feature contracts, 52 of them (81.3%) implemented. Partial contracts get zero credit, and this is not a percentage of the AG Grid catalog.
+[ROADMAP.md](ROADMAP.md) has the detailed priorities and release acceptance criteria. [feature-coverage.json](feature-coverage.json) tracks 64 provisional feature contracts, 55 of them (85.9%) implemented. Partial contracts get zero credit, and this is not a percentage of the AG Grid catalog.
 
 ## Contributing
 

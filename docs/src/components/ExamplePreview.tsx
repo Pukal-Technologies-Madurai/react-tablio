@@ -11,7 +11,9 @@ export default function ExamplePreview({ example }: { example: Example }) {
   const [revision, setRevision] = useState(0);
   const Demo = example.component;
   const files = [{ name: example.file, code: example.source }, ...sharedSources];
-  return <section className="example-card" aria-label={`${example.title} playground`}>
+  // These two demonstrate light and dark themselves, so they do not follow the site.
+  const ownTheme = ['controls', 'colors'].includes(example.id) || undefined;
+  return <section className="example-card" data-paper={ownTheme} aria-label={`${example.title} playground`}>
     <div className="example-bar">
       <div className="segmented" aria-label="Example view">
         <button aria-pressed={mode === 'preview'} onClick={() => setMode('preview')}><Eye size={16} />Preview</button>

@@ -22,7 +22,7 @@ const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 export default function Performance() {
   const env = results.environment as Record<string, string | number>;
   return <article>
-    <div className="breadcrumb"><Link to="/">Documentation</Link><span>/</span><strong>Performance</strong></div>
+    <div className="breadcrumb"><Link to="/docs">Documentation</Link><span>/</span><strong>Performance</strong></div>
     <header className="page-heading"><div className="eyebrow">Measured, not claimed</div><h1>Performance</h1>
       <p>Benchmarks of {String(env.package)} in a real browser, with the hardware and the source to run them yourself.</p></header>
     <aside className="info-callout"><Info size={21} /><div><strong>Numbers depend on hardware.</strong>

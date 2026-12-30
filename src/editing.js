@@ -4,7 +4,7 @@ import {applyTransaction, valueOf} from './core.js';
 import {moveRow} from './drag.js';
 
 /** Writes one value into a copy of the row, through the column's valueSetter when it has one. */
-function writeValue(row, column, value) {
+export function writeValue(row, column, value) {
   if (column.valueSetter) return column.valueSetter({row, value});
   const field = column.field ?? column.id;
   if (String(field).includes('.') && !Object.prototype.hasOwnProperty.call(row, field)) {
@@ -13,7 +13,7 @@ function writeValue(row, column, value) {
   return Object.is(valueOf(row, column), value) ? row : {...row, [field]: value};
 }
 /** Checks a complete batch before any of it is applied. Returns the changed rows by ID. */
-function applyChanges(rows, changes, {getRowId, columns}) {
+export function applyChanges(rows, changes, {getRowId, columns}) {
   const byId = new Map(rows.map(row => [getRowId(row), row]));
   const byColumn = new Map(columns.map(column => [column.id, column]));
   for (const change of changes) {

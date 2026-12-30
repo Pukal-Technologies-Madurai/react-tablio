@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { BookOpen, Code2, ExternalLink, Github, Grid2X2, Layers3, Menu, Search, X, ChevronRight, Terminal, SlidersHorizontal, Gauge, Palette, History, Moon, Blocks } from 'lucide-react';
-import Overview from './pages/Overview';
+import { ArrowLeft, ChevronRight, Grid2X2, Menu, Search, X } from 'lucide-react';
+import Landing from './pages/Landing';
+import DocsHome from './pages/DocsHome';
+import Showcase from './pages/Showcase';
+import Versions from './pages/Versions';
 import GettingStarted from './pages/GettingStarted';
 import ApiReference from './pages/ApiReference';
 import ExamplePage from './pages/ExamplePage';
@@ -13,28 +16,17 @@ import Integrations from './pages/Integrations';
 import ThemeBuilder from './pages/ThemeBuilder';
 import Performance from './pages/Performance';
 import Releases, { ReleasePage } from './pages/Releases';
-import VersionMenu from './components/VersionMenu';
-import { examples } from './examples/registry';
-import { packageVersion } from './version';
-import { exampleRelease } from './versions';
+import SiteHeader, { repo } from './components/SiteHeader';
+import { categories, categoryOf, sitePages } from './navigation';
 
-const repo = 'https://github.com/Pukal-Technologies-Madurai/react-tablio';
-const pages = [
-  { to: '/', title: 'Overview', group: 'Getting started', icon: BookOpen },
-  { to: '/getting-started', title: 'Installation & usage', group: 'Getting started', icon: Terminal },
-  { to: '/playground', title: 'Playground', group: 'Getting started', icon: SlidersHorizontal },
-  { to: '/integrations', title: 'Next.js, Tailwind & shadcn/ui', group: 'Getting started', icon: Blocks },
-  { to: '/theming', title: 'Dark mode & colors guide', group: 'Getting started', icon: Moon },
-  { to: '/themes', title: 'Theme builder', group: 'Getting started', icon: Palette },
-  ...examples.map(example => ({ to: `/examples/${example.id}`, title: example.shortTitle, group: 'Examples', icon: Grid2X2, isNew: exampleRelease(example.id)?.version === packageVersion })),
-  { to: '/releases', title: 'Release notes', group: 'Reference', icon: History },
-  { to: '/api', title: 'API reference', group: 'Reference', icon: Code2 },
-  { to: '/features', title: 'Feature coverage', group: 'Reference', icon: Layers3 },
-  { to: '/performance', title: 'Performance', group: 'Reference', icon: Gauge },
+const searchable = [
+  ...sitePages.map(page => ({ ...page, text: '', icon: Grid2X2, group: 'Site' })),
+  ...categories.flatMap(category => category.pages.map(page => ({ ...page, group: category.title }))),
 ];
+const titleOf = (path: string) => path === '/' ? 'The React data grid people want to read' : searchable.find(page => page.to === path)?.title ?? 'Page not found';
 
 export default function App() {
-  const location = useLocation();
+  const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -43,16 +35,17 @@ export default function App() {
   const searchInput = useRef<HTMLInputElement>(null);
   const main = useRef<HTMLElement>(null);
   const initialRoute = useRef(true);
-  const currentPage = pages.find(page => page.to === location.pathname);
+  // Pages that belong to a category show its menu. The landing page and the galleries use the full width.
+  const category = pathname === '/versions' ? undefined : categoryOf(pathname);
 
   useEffect(() => {
     setMenuOpen(false);
     setSearchOpen(false);
-    document.title = `${currentPage?.title ?? 'Page not found'} · React Tablio`;
+    document.title = `${titleOf(pathname)} · React Tablio`;
     window.scrollTo({ top: 0 });
     if (!initialRoute.current) main.current?.focus({ preventScroll: true });
     initialRoute.current = false;
-  }, [location.pathname, currentPage?.title]);
+  }, [pathname]);
   useEffect(() => {
     if (searchOpen) { searchDialog.current?.showModal(); searchInput.current?.focus(); }
     else searchDialog.current?.close();
@@ -67,32 +60,34 @@ export default function App() {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
-  const filteredPages = pages.filter(page => `${page.title} ${page.group}`.toLowerCase().includes(query.toLowerCase()));
+  const results = searchable.filter(page => `${page.title} ${page.group} ${page.text}`.toLowerCase().includes(query.trim().toLowerCase()));
 
-  return <>
+  return <div className={`site ${pathname === '/' ? 'is-landing' : ''} ${category ? 'has-sidebar' : ''}`}>
     <a className="skip-link" href="#main" onClick={event => { event.preventDefault(); main.current?.focus(); }}>Skip to content</a>
-    <header className="topbar">
-      <button className="icon-button mobile-menu" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="sidebar" onClick={() => setMenuOpen(open => !open)}>{menuOpen ? <X /> : <Menu />}</button>
-      <Link to="/" className="brand" aria-label="React Tablio home"><span className="brand-icon"><Grid2X2 size={23} strokeWidth={2.5} /></span><span>react<span className="brand-light">tablio</span></span></Link>
-      <VersionMenu />
-      <div className="topbar-divider" /><span className="topbar-title">Documentation</span>
-      <div className="topbar-actions"><button ref={searchTrigger} className="search-trigger" onClick={() => { setQuery(''); setSearchOpen(true); }}><Search size={17} /><span>Search documentation…</span><kbd>Ctrl K</kbd></button>
-        <a href={repo} className="github-link" target="_blank" rel="noreferrer"><Github size={19} /><span>GitHub</span><ExternalLink size={13} /></a>
-      </div>
-    </header>
+    <div className="backdrop" aria-hidden="true"><div>{Array.from({ length: 20 }, (_, index) => <i key={index} />)}</div></div>
+    <SiteHeader searchTrigger={searchTrigger} onSearch={() => { setQuery(''); setSearchOpen(true); }}
+      menuButton={<button className="icon-button mobile-menu" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="sidebar" onClick={() => setMenuOpen(open => !open)}>{menuOpen ? <X /> : <Menu />}</button>} />
     {menuOpen && <button className="sidebar-backdrop" aria-label="Close navigation overlay" onClick={() => setMenuOpen(false)} />}
-    <aside className={`sidebar ${menuOpen ? 'is-open' : ''}`} id="sidebar">
-      <div className="sidebar-project"><span className="project-icon"><Layers3 size={20} /></span><div><strong>React data grid</strong><small>v{packageVersion}</small></div><span className="project-label">REACT</span></div>
-      <nav aria-label="Documentation navigation">{['Getting started', 'Examples', 'Reference'].map(group => <div className="nav-group" key={group}><h2>{group}{group === 'Examples' && <span>{examples.length}</span>}</h2>{pages.filter(page => page.group === group).map(page => <NavLink key={page.to} to={page.to} end={page.to === '/'} onClick={() => setMenuOpen(false)}><page.icon size={16} /><span>{page.title}</span>{'isNew' in page && page.isNew && <span className="nav-new">New</span>}</NavLink>)}</div>)}</nav>
-      <a className="sidebar-bottom" href={repo} target="_blank" rel="noreferrer"><Github size={18} /><span>Built in the open<small>Explore the source on GitHub</small></span><ExternalLink size={14} /></a>
+    <aside className={`sidebar glass ${menuOpen ? 'is-open' : ''}`} id="sidebar">
+      <nav className="sidebar-site" aria-label="Site menu">{sitePages.map(page => <NavLink key={page.to} to={page.to}>{page.title}</NavLink>)}</nav>
+      {category && <nav aria-label="Documentation navigation">
+        <Link className="sidebar-back" to="/docs"><ArrowLeft size={16} />All topics</Link>
+        <h2>{category.title}</h2>
+        <div className="nav-group">{category.pages.map(page => <NavLink key={page.to} to={page.to}><page.icon size={16} /><span>{page.title}</span>{page.isNew && <span className="nav-new">New</span>}</NavLink>)}</div>
+      </nav>}
     </aside>
-    <div className="workspace"><main ref={main} id="main" tabIndex={-1}><Routes><Route path="/" element={<Overview />} /><Route path="/getting-started" element={<GettingStarted />} /><Route path="/api" element={<ApiReference />} /><Route path="/features" element={<FeatureCoverage />} /><Route path="/playground" element={<Playground />} /><Route path="/releases" element={<Releases />} /><Route path="/releases/:version" element={<ReleasePage />} /><Route path="/integrations" element={<Integrations />} /><Route path="/theming" element={<Theming />} /><Route path="/themes" element={<ThemeBuilder />} /><Route path="/performance" element={<Performance />} /><Route path="/examples/:id" element={<ExamplePage />} /><Route path="*" element={<NotFound />} /></Routes>
-      <footer className="footer"><span><Grid2X2 size={15} />React Tablio<span className="footer-separator">/</span>Built for the details.</span><span>React data grid · MIT</span></footer>
+    <div className="workspace"><main ref={main} id="main" tabIndex={-1}><Routes>
+      <Route path="/" element={<Landing />} /><Route path="/docs" element={<DocsHome />} /><Route path="/showcase" element={<Showcase />} /><Route path="/versions" element={<Versions />} />
+      <Route path="/getting-started" element={<GettingStarted />} /><Route path="/api" element={<ApiReference />} /><Route path="/features" element={<FeatureCoverage />} /><Route path="/playground" element={<Playground />} />
+      <Route path="/releases" element={<Releases />} /><Route path="/releases/:version" element={<ReleasePage />} /><Route path="/integrations" element={<Integrations />} /><Route path="/theming" element={<Theming />} />
+      <Route path="/themes" element={<ThemeBuilder />} /><Route path="/performance" element={<Performance />} /><Route path="/examples/:id" element={<ExamplePage />} /><Route path="*" element={<NotFound />} /></Routes>
+      <footer className="footer"><span>React Tablio, MIT licensed</span>
+        <nav aria-label="Footer"><Link to="/docs">Documentation</Link><Link to="/showcase">Themed tables</Link><Link to="/releases">Release notes</Link><a href={repo} target="_blank" rel="noreferrer">GitHub</a></nav></footer>
     </main></div>
     <dialog className="search-dialog" ref={searchDialog} onCancel={() => setSearchOpen(false)} onClose={() => { setSearchOpen(false); searchTrigger.current?.focus(); }} onClick={event => { if (event.target === event.currentTarget) setSearchOpen(false); }} aria-label="Search documentation">
       <div className="search-dialog-input"><Search size={22} /><input ref={searchInput} aria-label="Search pages" placeholder="Find an example or guide…" value={query} onChange={event => setQuery(event.target.value)} /><button className="icon-button" aria-label="Close search" onClick={() => setSearchOpen(false)}><X size={20} /></button></div>
-      <div className="search-results">{filteredPages.length ? filteredPages.map(page => <Link key={page.to} to={page.to} onClick={() => setSearchOpen(false)}><page.icon size={18} /><span>{page.title}<small>{page.group}</small></span><ChevronRight size={16} /></Link>) : <p>No pages found. Try “editing” or “filtering”.</p>}</div>
+      <div className="search-results">{results.length ? results.map(page => <Link key={page.to} to={page.to} onClick={() => setSearchOpen(false)}><page.icon size={18} /><span>{page.title}<small>{page.group}</small></span><ChevronRight size={16} /></Link>) : <p>No pages found. Try “editing” or “filtering”.</p>}</div>
       <div className="search-hint"><kbd>Tab</kbd> to navigate <kbd>Enter</kbd> to open <kbd>Esc</kbd> to close</div>
     </dialog>
-  </>;
+  </div>;
 }

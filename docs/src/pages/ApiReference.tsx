@@ -16,14 +16,20 @@ const coreProps: PropRow[] = [
 export default function ApiReference() {
   const rows = examples.flatMap(example => example.props).filter((row, index, all) => all.findIndex(item => item.name === row.name) === index);
   return <article>
-    <div className="breadcrumb"><Link to="/">Documentation</Link><span>/</span><strong>API reference</strong></div>
+    <div className="breadcrumb"><Link to="/docs">Documentation</Link><span>/</span><strong>API reference</strong></div>
     <header className="page-heading"><div className="eyebrow">v{packageVersion}</div><h1>The building blocks.</h1><p>A practical reference for the props and exports used in these demos. The package’s TypeScript declarations are the complete source of truth.</p></header>
     <section className="doc-section" id="components"><h2>Components & entry points</h2><PropsTable rows={[
       { name: 'DataGrid', type: '@tablio/react', description: 'Client-side virtualized grid with sorting, filtering, selection, editing, and grouping.' },
-      { name: 'RemoteDataGrid', type: '@tablio/react', description: 'Virtualized grid connected to a block datasource.' },
+      { name: 'RemoteDataGrid', type: '@tablio/react', description: 'Virtualized grid connected to a datasource: a flat list, a tree or groups.' },
       { name: 'PivotGrid', type: '@tablio/react', description: 'Pivot with rowGroupBy, pivotBy, and aggregated values.' },
+      { name: 'RemotePivotGrid / RemoteDetail', type: '@tablio/react', description: 'A pivot calculated by the server, and a detail panel that loads its own data.' },
+      { name: 'useRemoteEditing / useOptimisticEditing', type: '@tablio/react', description: 'Show edits at once and roll them back when saving fails.' },
       { name: 'Sparkline / Chart', type: '@tablio/react/charts', description: 'Opt-in SVG sparklines and single-series chart primitives.' },
-      { name: 'createBlockDatasource', type: '@tablio/react/datasource', description: 'Bounded block cache with cancellation, concurrency limits, and retry support.' },
+      { name: 'createBlockDatasource', type: '@tablio/react/datasource', description: 'Bounded block cache with cancellation, concurrency limits, retry, refresh, live row changes, maxAge and prefetchBlocks.' },
+      { name: 'createTreeDatasource / createGroupDatasource', type: '@tablio/react/datasource', description: 'Levels that load when they open: tree rows, or groups made by the server.' },
+      { name: 'createPivotDatasource / createDetailLoader', type: '@tablio/react/datasource', description: 'Server pivots, and one cached record per opened row.' },
+      { name: 'connectLiveUpdates', type: '@tablio/react/live', description: 'WebSocket updates with batching and automatic reconnection.' },
+      { name: 'applyTransaction / mergeTransactions', type: '@tablio/react/core', description: 'Add, update, patch, upsert and remove rows, and join several such changes into one.' },
       { name: 'createGridWorker', type: '@tablio/react/worker', description: 'Optional worker processing for structured-cloneable data.' },
       { name: 'toXlsx / readXlsx', type: '@tablio/react/excel', description: 'Excel export and import without a spreadsheet library.' },
       { name: 'printRows', type: '@tablio/react/print', description: 'Print layout with every row; the print dialog can save a PDF.' },
@@ -51,6 +57,6 @@ export default function ApiReference() {
       { name: 'Resize a column', type: 'Shift + Left / Right', description: 'Changes the width of the focused header’s column by 10 pixels.' },
       { name: 'Open the column menu', type: 'Alt + Down', description: 'From a header. The menu key and Shift + F10 work too.' },
     ]} /></section>
-    <section className="doc-section" id="boundaries"><h2>Current boundaries</h2><ul className="prose-list"><li>Remote sorting and filtering belong to your backend. Remote grids do not support client pagination or client grouping.</li><li>Rows have a fixed height. Avoid pinning more columns than the viewport can display.</li><li>Excel files hold values, column widths and number formats, not grid colors, groups or formulas. PDFs come from the browser's print dialog.</li><li>Charts are single-series primitives. Formula support is numeric, not Excel formula compatibility.</li><li>The package is a beta. It has not been tested with screen readers or on physical touch devices.</li></ul></section>
+    <section className="doc-section" id="boundaries"><h2>Current boundaries</h2><ul className="prose-list"><li>Remote sorting and filtering belong to your backend. Remote grids do not support client pagination or client grouping. Detail panels are not available inside remote trees and groups.</li><li>Rows have a fixed height. Avoid pinning more columns than the viewport can display.</li><li>Excel files hold values, column widths and number formats, not grid colors, groups or formulas. PDFs come from the browser's print dialog.</li><li>Charts are single-series primitives. Formula support is numeric, not Excel formula compatibility.</li><li>The package is a beta. It has not been tested with screen readers or on physical touch devices.</li></ul></section>
   </article>;
 }

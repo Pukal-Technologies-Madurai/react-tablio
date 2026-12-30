@@ -15,7 +15,7 @@ Do this for every version. `npm run release:check` fails if any of it is missing
 
 1. Add the notes to `CHANGELOG.md` under `## <version>: <title>`. The docs show them on the Release notes page.
 2. Add the new version at the top of `docs/versions.json` with its date, title and the ids of the examples it adds or changes. Those examples get a "New" label and run live on its release page.
-3. Archive the version that was latest until now: `npm run docs:archive -- <previous version> <its git tag or commit>`. This stores its docs in `docs/public/v/` for the version menu, about 1 MB each. Commit the result.
+3. Archive the version that was latest until now: `npm run docs:archive -- <previous version> <its git tag or commit>`. This stores its docs in `docs/public/v/` for the version page, about 1 MB each. Commit the result.
 
 ## Publish
 

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import App from '../App';
 import { examples } from '../examples/registry';
 import { packageVersion } from '../version';
-import { docsUrl, docsVersions, findVersion, parseChangelog, releases } from '../versions';
+import { docsUrl, docsVersions, findVersion, parseChangelog, releaseLines, releases } from '../versions';
 
 const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
 HTMLDialogElement.prototype.close ??= () => {};
@@ -35,13 +35,18 @@ describe('versions and release notes', () => {
     expect(docsUrl(old, '/examples/excel-print')).toBe('/v/0.2.0-beta.1/index.html#/');
   });
 
-  it('switches version from the menu and closes with Escape', async () => {
+  it('opens the version page from any page and keeps that page', async () => {
     const user = userEvent.setup(); open('/examples/columns');
-    const button = screen.getByRole('button', { name: /Choose another version/ });
-    await user.click(button);
-    expect(screen.getByRole('link', { name: /v0\.5\.0/ })).toHaveAttribute('href', '/v/0.5.0/index.html#/examples/columns');
-    await user.keyboard('{Escape}');
-    expect(button).toHaveAttribute('aria-expanded', 'false'); expect(button).toHaveFocus();
+    await user.click(screen.getByRole('link', { name: /Choose another version/ }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Choose a version' })).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Find a version')); await user.paste('v0.5.0');
+    expect(screen.getByRole('link', { name: /^v0\.5\.0/ })).toHaveAttribute('href', '/v/0.5.0/index.html#/examples/columns');
+    expect(screen.queryByRole('link', { name: /^v0\.2\.0/ })).not.toBeInTheDocument();
+  });
+
+  it('groups any number of patches under their minor release', () => {
+    const item = (version: string) => ({ version, date: '2027-01-01', title: '', examples: [] });
+    expect(releaseLines(['1.10.1', '1.10.0', '1.1.0', '0.9.0'].map(item)).map(([line, items]) => [line, items.length])).toEqual([['1.10', 2], ['1.1', 1], ['0.9', 1]]);
   });
 
   it('shows the notes with a live example for the current version', async () => {

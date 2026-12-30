@@ -1,8 +1,8 @@
 # Feature contracts and release readiness
 
-Version 0.6.0 implements **52 of 64 tracked contracts (81.3%)** in [feature-coverage.json](feature-coverage.json). Five contracts are partial and seven are missing. Partial features receive zero credit. The denominator is a provisional product checklist inspired by the public AG Grid and Material React Table documentation, not an exhaustive or weighted AG Grid comparison. Feature presence does not establish quality, compatibility or performance parity.
+Version 0.7.0 implements **55 of 64 tracked contracts (85.9%)** in [feature-coverage.json](feature-coverage.json). Five contracts are partial and four are missing. Partial features receive zero credit. The denominator is a provisional product checklist inspired by the public AG Grid and Material React Table documentation, not an exhaustive or weighted AG Grid comparison. Feature presence does not establish quality, compatibility or performance parity.
 
-The package uses its own API and implementation. The inventory records evidence files and scope limits. [RESEARCH.md](RESEARCH.md) records checks executed on this checkout. The [docs/](docs/) app has 29 live examples and a feature coverage page; each View code tab imports the source used by the running demo.
+The package uses its own API and implementation. The inventory records evidence files and scope limits. [RESEARCH.md](RESEARCH.md) records checks executed on this checkout. The [docs/](docs/) app has 36 live examples and a feature coverage page; each View code tab imports the source used by the running demo.
 
 ## Built-in controls
 
@@ -90,7 +90,28 @@ Resolve to a message, or reject, to keep the editor open with an error. Changing
 />
 ```
 
-Details are virtualized client panels with a fixed `detailRowHeight`. Expanded details do not consume pagination slots. Control expansion with `expandedDetailIds` and `onExpandedDetailIdsChange`. Large panel contents scroll within their region. This is not a remote nested-grid loading model or automatic variable-height measurement. Nested buttons handle their own keyboard events. `onRowClick`, `onCellClick` and `onCellContextMenu` expose row/column identity and the event.
+Details are virtualized client panels with a fixed `detailRowHeight`. Expanded details do not consume pagination slots. Control expansion with `expandedDetailIds` and `onExpandedDetailIdsChange`. Large panel contents scroll within their region. Panel heights are not measured automatically. For remote rows see [Data on a server](#data-on-a-server). Nested buttons handle their own keyboard events. `onRowClick`, `onCellClick` and `onCellContextMenu` expose row/column identity and the event.
+
+## Data on a server
+
+`RemoteDataGrid` takes one of three datasources from `@tablio/react/datasource`. All of them bound their cache and the number of requests at the same time.
+
+| Datasource | `load` answers with | Use it for |
+|---|---|---|
+| `createBlockDatasource` | `{rows, rowCount?, meta?}` for a range | A flat list |
+| `createTreeDatasource` | `{rows, rowCount}`, the children of `parentId` | Rows inside rows |
+| `createGroupDatasource` | `{groups, rowCount}`, or `{rows, rowCount}` inside the last group | Groups and totals made by the server |
+
+`createPivotDatasource` belongs to `RemotePivotGrid` and answers with `{rows, columns, rowCount}`.
+
+- **Reloading.** `refresh()` keeps the old rows on the screen until the new ones arrive. `reset(query)` drops everything, for example after another sort. `maxAge` makes cached blocks expire; they are loaded again when they are next needed.
+- **Changing rows.** `applyTransaction({add, update, patch, upsert, remove})` changes the cached rows. A changed row keeps its place, also when the sort order would now differ, until the next refresh. Adding or removing rows, and an `upsert` of a row that is not cached, causes a refresh. Group totals change with a refresh too. Block datasources need `getRowId` for this.
+- **Order of messages.** With `getRowVersion`, an older version never replaces a newer one. A change that arrives while a block is loading is applied to the answer as well.
+- **Live updates.** `connectLiveUpdates` from `@tablio/react/live` joins messages for `batchMs`, reconnects with growing pauses up to `maxDelay`, and calls `refresh` when a lost connection is back. The target can also be your own object with `applyTransaction`, for rows you keep yourself. `mergeTransactions` does the joining and is exported.
+- **Optimistic editing.** `useRemoteEditing(datasource, {columns, save})` and `useOptimisticEditing(rows, {getRowId, columns, save})` show an edit at once. When `save` rejects, only that edit is taken back; live updates and other edits of the row stay. `failures`, `retry()` and `dismiss()` handle the rest. Saves of one row wait for each other.
+- **Details.** `createDetailLoader({load, maxEntries, maxAge})` caches one record per opened row, and `RemoteDetail` shows its loading, error and ready states. This works in flat remote rows with a fixed row height, not inside remote trees and groups.
+
+Create a datasource once, outside of render or in an effect, and `dispose()` it when the component goes away.
 
 ## Column groups and pinned rows
 
@@ -121,9 +142,9 @@ See [examples/advanced.tsx](examples/advanced.tsx) for a strictly typechecked co
 
 ## Remaining work
 
-Missing contracts are row/column spans, disjoint ranges, server grouping/tree/pivot, live viewport push, remote master-detail, integrated chart authoring and RTL.
+Missing contracts are row/column spans, disjoint ranges, integrated chart authoring and RTL.
 
-Partial contracts are spreadsheet formula workflows, comprehensive accessibility, touch-first interactions, full-row editing (batch editing is implemented) and styled Excel export (typed export and import are implemented). These limitations must remain visible in release notes; they are not covered by the 81.3% score.
+Partial contracts are spreadsheet formula workflows, comprehensive accessibility, touch-first interactions, full-row editing (batch editing is implemented) and styled Excel export (typed export and import are implemented). These limitations must remain visible in release notes; they are not covered by the 85.9% score.
 
 ## Release gate
 

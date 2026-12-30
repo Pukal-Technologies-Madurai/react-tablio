@@ -83,7 +83,7 @@ function Palette({ name }: { name: PaletteName }) {
 
 export default function Theming() {
   return <article>
-    <div className="breadcrumb"><Link to="/">Documentation</Link><span>/</span><strong>Dark mode & colors</strong></div>
+    <div className="breadcrumb"><Link to="/docs">Documentation</Link><span>/</span><strong>Dark mode & colors</strong></div>
     <header className="page-heading"><div className="eyebrow">Make it yours</div><h1>Dark mode & colors</h1>
       <p>Switch the grid to dark, give it your brand colors, or start from a ready-made set. <Link to="/examples/colors">Try it live</Link>.</p></header>
     <section className="doc-section" id="dark-mode"><h2>Dark mode</h2>

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.0: Advanced data
+
+For applications whose data stays on a server. Existing code keeps working.
+
+- Trees from the server: `createTreeDatasource` loads the rows below a row when it opens. Each level is loaded in blocks, so one branch may hold thousands of rows.
+- Groups from the server: `createGroupDatasource` shows groups and totals that the server calculated, and loads the rows of a group when it opens. `setGroupBy` changes the grouping.
+- Pivots from the server: `createPivotDatasource` with the new `RemotePivotGrid`. `getColumn` sets the header, width and format of generated columns.
+- Live updates: `connectLiveUpdates` in the new `@tablio/react/live` applies WebSocket messages in batches, reconnects with growing pauses, and refreshes after a lost connection.
+- Optimistic editing: `useRemoteEditing` for remote rows and `useOptimisticEditing` for your own. Edits show at once; a refused edit is taken back alone, marked, and can be tried again. Saves of one row run in order.
+- Remote master-detail: detail panels now work in `RemoteDataGrid`. `createDetailLoader` and `RemoteDetail` load, cache and retry the data of an opened row.
+- Cache: datasources have `refresh()`, which keeps the old rows on the screen until the new ones arrive. Block datasources also have `maxAge`, `prefetchBlocks`, `findRow` and `getCacheStats`.
+- Transactions: `applyTransaction` also accepts `patch`, `upsert` and `addIndex`, and `mergeTransactions` joins several into one. Datasources have `applyTransaction` and `optimisticUpdate`; with `getRowVersion`, late messages never replace newer rows.
+- An open editor and the selected cells now stay when rows change, as long as their cells are still in the same place. Before, every change of `rows` closed them.
+- `npx @tablio/react` prints a short welcome with links to the documentation.
+- New documentation site: a landing page, topics as cards, 16 themed tables, dark mode, and a page for all versions.
+- The main entry point grew by about 3 KB gzip.
+
 ## 0.6.0: Headless hooks and plugins
 
 Nothing you use today changes: every import and prop works as before.

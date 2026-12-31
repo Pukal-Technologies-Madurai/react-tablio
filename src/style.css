@@ -35,7 +35,7 @@
 .sg-grid > .pg-pagination, .pg-plugin-footer:not(:has(~ .pg-pagination, ~ .pg-plugin-footer)), .pg-grid-body:not(:has(~ .pg-pagination, ~ .pg-plugin-footer)) > :last-child {border-bottom-left-radius: var(--pg-radius); border-bottom-right-radius: var(--pg-radius);}
 .sg-cell:focus-visible, .sg-header button:focus-visible, .pg-resize:focus-visible {outline: 2px solid var(--pg-accent); outline-offset: -2px;}
 .pg-cell-selected {box-shadow: inset 0 0 0 1px var(--pg-accent); background: var(--pg-selection);}
-.sg-header [role=columnheader] {touch-action: pan-y; user-select: none;}
+.sg-header [role=columnheader] {touch-action: pan-y; -webkit-user-select: none; user-select: none;}
 .sg-header button[aria-disabled=true] {cursor: default;}
 .pg-fill-handle {position: absolute; inset-inline-end: 0; bottom: 0; width: 9px; height: 9px; background: var(--pg-accent); border: 1px solid var(--pg-background); cursor: crosshair; touch-action: none;}
 @media (pointer: coarse) {.pg-fill-handle {width: 20px; height: 20px;}}
@@ -194,7 +194,7 @@
 .pg-column-actions button {flex: 1 1 auto; padding: 5px 10px; border-radius: 6px; cursor: pointer;}
 .pg-column-actions button:hover {background: var(--pg-surface);}
 /* Column dragging. */
-.pg-dragging-column, .pg-dragging-column * {cursor: grabbing !important; user-select: none;}
+.pg-dragging-column, .pg-dragging-column * {cursor: grabbing !important; -webkit-user-select: none; user-select: none;}
 .pg-column-dragging {background-color: color-mix(in srgb, var(--pg-accent) 12%, var(--pg-background)) !important;}
 .pg-column-dragging > * {opacity: .55;}
 .pg-dragging-column .pg-menu-button, .pg-dragging-column .pg-sort {opacity: 0 !important;}

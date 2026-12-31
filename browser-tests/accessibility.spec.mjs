@@ -123,3 +123,10 @@ test('Tab can edit a row without the mouse, and Up from the first row reaches th
   await page.keyboard.press('ArrowUp');
   expect(await page.evaluate(() => Boolean(document.activeElement.closest('[role=columnheader]')))).toBe(true);
 });
+
+test('dragging in the header never selects its text', async ({page}) => {
+  await open(page);
+  // Safari only knows the prefixed property. With selected text, its own drag and drop would replace moving a column.
+  const values = await page.locator('.sg-header [role=columnheader]').evaluateAll(cells => cells.map(element => {const style = getComputedStyle(element); return style.webkitUserSelect ?? style.userSelect;}));
+  expect([...new Set(values)]).toEqual(['none']);
+});

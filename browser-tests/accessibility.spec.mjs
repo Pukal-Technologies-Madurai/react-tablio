@@ -59,10 +59,13 @@ test('RTL: resizing, moving and the menu follow the pointer', async ({page}) => 
   expect(names[start + 1]).toBe('المدينة');
   const [fromX, fromY] = await centre(team), city = await edges(header(page, 'المدينة'));
   await page.mouse.move(fromX, fromY); await page.mouse.down(); await page.mouse.move(fromX - 30, fromY, {steps: 3}); await page.mouse.move(city[0] + 40, fromY, {steps: 8});
-  await page.mouse.up(); await page.waitForTimeout(400);
-  const moved = await order(page);
-  expect(moved.indexOf('المدينة')).toBeLessThan(moved.indexOf('الفريق'));
-  await aligned(page, 'المدينة');
+  await page.mouse.up();
+  // WebKit can hold back animations for over half a second on a busy machine, so wait for the columns to arrive.
+  await expect(async () => {
+    const moved = await order(page);
+    expect(moved.indexOf('المدينة')).toBeLessThan(moved.indexOf('الفريق'));
+  }).toPass();
+  await expect(() => aligned(page, 'المدينة')).toPass();
   await header(page, 'المدينة').getByRole('button').first().focus();
   await page.keyboard.press('Alt+ArrowDown');
   const menu = page.getByRole('menu');

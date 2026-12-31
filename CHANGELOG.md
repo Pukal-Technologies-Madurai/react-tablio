@@ -7,6 +7,7 @@
 - Keyboard: Tab in an editor saves and moves to the next cell. Ctrl/Cmd+A selects all rows, Alt+Enter opens details, and Up from the first row goes to the header.
 - `tabNavigation="exit"` lets Tab leave the grid instead of going through every cell.
 - Screen readers: changed sorting and opened or closed details are now announced. More texts can be translated, such as the default name of the grid.
+- Fixed: dragging a column, row or fill handle now ends where the pointer is released, also when a busy browser skips the last moves.
 - New documentation: an accessibility and languages guide, two examples, and a checklist for testing by hand in `ACCESSIBILITY.md`.
 - The documentation site has real page addresses, a sitemap and a description for every page, so search engines can find it. Old links with `#` still work.
 

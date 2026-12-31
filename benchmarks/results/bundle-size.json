@@ -1,12 +1,12 @@
 {
   "package": "@tablio/react@0.8.0",
-  "measuredAt": "2026-12-31T11:34:18.952Z",
+  "measuredAt": "2026-12-31T11:51:22.372Z",
   "results": [
     {
       "entry": "@tablio/react",
-      "minified": 106070,
-      "gzip": 39013,
-      "brotli": 34770,
+      "minified": 106077,
+      "gzip": 39017,
+      "brotli": 34755,
       "budgetGzip": 39936
     },
     {

@@ -183,3 +183,21 @@ test('sorting is announced, also when it is cleared', async () => {
   await act(async () => button.click());
   assert.match(status(), /Sorting cleared/);
 });
+
+test('a drag ends where the pointer is released, even when the browser skipped the last moves', async () => {
+  await mount({direction: 'rtl', fillWidth: false});
+  // jsdom has no layout; the viewport is 1000 wide and starts at 0, so the start edge is x = 1000.
+  const box = window.HTMLElement.prototype.getBoundingClientRect;
+  window.HTMLElement.prototype.getBoundingClientRect = () => ({left: 0, right: 1000, top: 0, bottom: 300, width: 1000, height: 300});
+  const pointer = (element, type, clientX) => act(async () => {
+    const event = new window.MouseEvent(type, {bubbles: true, cancelable: true, clientX, clientY: 5, button: 0});
+    Object.defineProperty(event, 'pointerId', {value: 1});
+    element.dispatchEvent(event);
+  });
+  try {
+    await pointer(header('Name'), 'pointerdown', 900);
+    await pointer(window, 'pointermove', 890);
+    await pointer(window, 'pointerup', 820);
+  } finally {window.HTMLElement.prototype.getBoundingClientRect = box;}
+  assert.deepEqual(order(), ['Team', 'Name', 'Pay']);
+});

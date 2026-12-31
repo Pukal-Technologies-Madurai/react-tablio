@@ -27,7 +27,8 @@ export function trackPointer({pointerId, viewport, axis = 'y', onMove, onDrop, o
   };
   const drop = pointer => {
     if (pointer.pointerId !== pointerId) return;
-    if (last) onDrop();
+    // A busy browser can skip the last moves, so the place of release decides.
+    if (last) {onMove(pointer); onDrop();}
     finish();
   };
   const key = event => {if (event.key === 'Escape') {event.preventDefault(); event.stopPropagation(); finish();}};

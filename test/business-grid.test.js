@@ -98,7 +98,7 @@ test('rows move by pointer and by keyboard, and the move is announced', async ()
   document.elementFromPoint = () => target;
   await pointer(document.querySelector('[aria-label="Move row 1"]'), 'pointerdown'); await pointer(window, 'pointermove', {clientY: 130});
   assert.equal(all('.pg-row-drop-after').length, 1);
-  await pointer(window, 'pointerup');
+  await pointer(window, 'pointerup', {clientY: 130});
   assert.deepEqual(ids(), [2, 3, 4, 1, 5]);
   assert.match(document.querySelector('[aria-live].pg-visually-hidden').textContent, /position 4$/);
   await key(cell(3, 'Name'), 'ArrowUp', {altKey: true});

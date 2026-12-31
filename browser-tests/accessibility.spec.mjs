@@ -10,6 +10,11 @@ const header = (page, name) => page.getByRole('columnheader', {name, exact: true
 const cell = (page, column, row = 0) => page.locator(`.sg-viewport .sg-cell[aria-colindex="${column}"]`).nth(row);
 const centre = async locator => {const box = await locator.boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2];};
 const edges = async locator => {const box = await locator.boundingBox(); return [box.x, box.x + box.width];};
+/** Shows the columns between the pinned ones in full, so none is dragged or clicked where a pinned one covers it. */
+const widen = async page => {
+  await page.locator('.sg-grid').evaluate(element => {element.closest('div[style*="max-width"]').style.maxWidth = 'none'; window.dispatchEvent(new Event('resize'));});
+  await expect(async () => expect((await edges(header(page, 'المدينة')))[0]).toBeGreaterThanOrEqual((await edges(header(page, 'الرقم')))[1] - 1)).toPass();
+};
 /** Index of a header, counted from 1. */
 const column = locator => locator.getAttribute('aria-colindex').then(Number);
 const near = (actual, expected, tolerance = 1.5) => expect(Math.abs(actual - expected)).toBeLessThan(tolerance);
@@ -44,7 +49,7 @@ test('RTL: headers stay above their cells, and pinned columns stay at their edge
 });
 
 test('RTL: resizing, moving and the menu follow the pointer', async ({page}) => {
-  await open(page);
+  await open(page); await widen(page);
   const team = header(page, 'الفريق');
   const [left, right] = await edges(team), handle = team.getByRole('separator'), [x, y] = await centre(handle);
   near(x, left, 8);
@@ -68,7 +73,7 @@ test('RTL: resizing, moving and the menu follow the pointer', async ({page}) => 
 });
 
 test('RTL: the fill handle and a cell range work', async ({page}) => {
-  await open(page);
+  await open(page); await widen(page);
   const index = await column(header(page, 'المدينة')), source = cell(page, index, 0);
   await source.click();
   const text = (await source.textContent()).trim(), handle = page.locator('.pg-fill-handle');

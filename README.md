@@ -22,9 +22,9 @@
 
 <p align="center">
   <a href="https://pukal-technologies-madurai.github.io/react-tablio/"><b>Live Demo</b></a> ·
-  <a href="https://pukal-technologies-madurai.github.io/react-tablio/#/docs"><b>Documentation</b></a> ·
-  <a href="https://pukal-technologies-madurai.github.io/react-tablio/#/showcase"><b>Themed tables</b></a> ·
-  <a href="https://pukal-technologies-madurai.github.io/react-tablio/#/playground"><b>Playground</b></a> ·
+  <a href="https://pukal-technologies-madurai.github.io/react-tablio/docs/"><b>Documentation</b></a> ·
+  <a href="https://pukal-technologies-madurai.github.io/react-tablio/showcase/"><b>Themed tables</b></a> ·
+  <a href="https://pukal-technologies-madurai.github.io/react-tablio/playground/"><b>Playground</b></a> ·
   <a href="#interactive-examples"><b>Examples</b></a> ·
   <a href="BENCHMARKS.md"><b>Performance Benchmarks</b></a> ·
   <a href="https://www.npmjs.com/package/@tablio/react"><b>npm</b></a> ·
@@ -83,13 +83,13 @@ That's a sortable, virtualized grid. Add `showToolbar`, `pagination`, `editable`
 | **Web Workers** | Run sorting, filtering and aggregation off the main thread. |
 | **Charts** | Opt-in SVG sparklines and line, bar, scatter and pie charts. |
 | **Formulas** | Experimental numeric calculated columns (`[price] * [quantity]`). |
-| **Theming & i18n** | Light, dark, minimal, enterprise and spreadsheet themes, custom themes, density presets, full-viewport mode and overridable interface strings. |
+| **Theming & i18n** | Light, dark, minimal, enterprise and spreadsheet themes, custom themes, density presets and full-viewport mode. Seven ready-made languages, your own through `locale`, and right-to-left layout. |
 | **Excel, print & PDF** | Typed .xlsx export and validated import without a spreadsheet library, and a print layout that browsers can save as PDF. |
 | **Batch editing & fill** | Draft edits saved together, a fill handle that continues series, and row dragging with keyboard support. |
 | **Conditional formatting** | Rules, whole-row styles and color scales. |
 | **Export & state** | CSV export with formula-injection protection, and saved/restored view state. |
 | **Headless & plugins** | `useTablio` and smaller hooks for a table with your own markup, plus a plugin API with saved layouts and a status bar ready to use. |
-| **Accessibility** | ARIA grid roles and full keyboard navigation, scanned with axe in CI. |
+| **Accessibility** | ARIA grid roles, announcements and full keyboard navigation, scanned with axe in CI. [Guide](https://pukal-technologies-madurai.github.io/react-tablio/accessibility/). |
 
 Everything ships as native ESM with TypeScript declarations. The headless data engine is available separately:
 
@@ -110,6 +110,7 @@ Everything ships as native ESM with TypeScript declarations. The headless data e
 | `@tablio/react/formatting` | `createConditionalFormat`, `combineFormats` |
 | `@tablio/react/headless` | `useTablio`, `useSorting`, `useSelection`, `usePagination`, `useEditing`, `useVirtualization` |
 | `@tablio/react/plugins` | `definePlugin`, `persistState`, `statusBar` |
+| `@tablio/react/locales` | `ar`, `de`, `es`, `fr`, `he`, `hi`, `ta` |
 | `@tablio/react/themes` | `palettes`, `createThemeCss`, `themeVariables` |
 
 ## Interactive examples
@@ -124,7 +125,7 @@ npm ci
 npm run dev
 ```
 
-There are also typed examples in [examples/](examples/): [basic.tsx](examples/basic.tsx), [business.tsx](examples/business.tsx), [advanced.tsx](examples/advanced.tsx), [remote.tsx](examples/remote.tsx), [headless.tsx](examples/headless.tsx) and [plugins.tsx](examples/plugins.tsx). [examples/nextjs](examples/nextjs/) is a complete Next.js app with Tailwind CSS and shadcn/ui.
+There are also typed examples in [examples/](examples/): [basic.tsx](examples/basic.tsx), [business.tsx](examples/business.tsx), [advanced.tsx](examples/advanced.tsx), [remote.tsx](examples/remote.tsx), [headless.tsx](examples/headless.tsx), [plugins.tsx](examples/plugins.tsx) and [locales.tsx](examples/locales.tsx). [examples/nextjs](examples/nextjs/) is a complete Next.js app with Tailwind CSS and shadcn/ui.
 
 ## Guides
 
@@ -175,7 +176,7 @@ Keep `rows`, columns, filter/sort objects, callbacks and grouping arrays stable 
 - Predicate `filters`, quick text `query`, typed `filterExpression`, and built-in text/number/date/select filter inputs.
 - Text/number/date/select/checkbox editors with `parse`, `validate`, Enter commit, Escape cancel and error callbacks; `useGridHistory` connects edits/pastes/transactions to undo and redo.
 - Controlled/uncontrolled single or multiple row selection, `isRowSelectable`, all/filtered/page select-all, rectangular cell selection, copy and atomic paste proposals.
-- Arrow, Home/End and Page Up/Down navigation; Space toggles an eligible row selection. The header is one Tab stop: arrow keys move between headers and Shift+Left/Right resizes a column. In trees and groups, Left and Right close and open rows.
+- Arrow, Home/End and Page Up/Down navigation; Space toggles an eligible row selection and Ctrl/Cmd+A selects all. Tab in an editor saves and moves on. `tabNavigation="exit"` lets Tab leave the grid. The header is one Tab stop: arrow keys move between headers and Shift+Left/Right resizes a column. In trees and groups, Left and Right close and open rows.
 - Widths, mouse/touch/keyboard resizing, header drag reorder, hidden columns, pinning and a column toolbar. Columns narrower than the grid stretch to fill it unless they have a saved width; `fillWidth={false}` keeps exact widths.
 - A header menu to sort, pin, move, auto size, hide and (with `enableGrouping`) group and summarize. Right-click a header, use its menu button, or press Alt+Down. `enableColumnMenu={false}` removes it.
 - Controlled `columnState`/`onColumnStateChange`; state items can include `{id,width,hidden,pinned,order}`. The Columns panel reorders by dragging or with the arrow keys.
@@ -422,6 +423,21 @@ A fill goes through the same validation as a paste and commits all cells or none
 
 </details>
 
+<details>
+<summary><b>Languages and right to left</b></summary>
+
+```tsx
+import {ar} from '@tablio/react/locales';
+
+<DataGrid {...props} locale={ar} />                      // Arabic text, right to left
+<DataGrid {...props} direction="rtl" />                  // direction only; by default it follows the page
+<DataGrid {...props} localeText={{noRows: 'Nothing yet'}} /> // change single strings
+```
+
+Column headers and values are yours to translate. In a right-to-left grid `pinned: 'left'` means the start edge, which is on the right. With server rendering, pass `direction` or a `locale`, because the direction of the page is only known in the browser. Typed example: [examples/locales.tsx](examples/locales.tsx).
+
+</details>
+
 ### Dark mode and colors
 
 `theme="dark"` is always dark and `theme="auto"` follows the system. `colors` matches the grid to your project; every color is optional, and any CSS color or variable works.
@@ -479,7 +495,7 @@ Version 0.6.0, measured in headless Chromium on an AMD Ryzen 7 7435HS laptop, me
 
 - 1,000 columns mount in 90 ms and scroll horizontally at 60 FPS (column virtualization).
 - 10,000 live row updates per second keep 60 FPS.
-- The main entry point is **37.1 KB gzip** in 0.7.0 (`npm run size`).
+- The main entry point is **38.1 KB gzip** in 0.8.0 (`npm run size`).
 - CI fails a pull request that misses a budget: 10K-row render < 200 ms, scrolling ≥ 55 FPS, edit commit < 50 ms.
 
 Numbers on your hardware will differ. Run `npm run benchmark:browser` to measure them. No comparisons with other grids are published yet.
@@ -514,7 +530,8 @@ Touch interactions are tested with emulated touch in Chromium only.
 
 Tablio is pre-1.0, and the API can still change before 1.0.
 
-- **Screen readers:** roles, names and keyboard use are tested automatically, but nobody has yet tested the grid with NVDA, VoiceOver or TalkBack.
+- **Screen readers:** roles, names and keyboard use are tested automatically, but nobody has yet tested the grid with NVDA, VoiceOver or TalkBack. [ACCESSIBILITY.md](ACCESSIBILITY.md) lists the checks to do.
+- **Translations:** the seven languages have not been reviewed by native speakers.
 - **Touch:** opening rows, column moving and column resizing are tested with emulated touch in Chromium only, not on a real phone or tablet.
 - **Performance:** budgets for render time, scrolling and edit latency are checked in CI, but only in Chromium. Results are from one machine; see [BENCHMARKS.md](BENCHMARKS.md).
 - **Formulas:** experimental. They are numeric only and are not Excel formulas.
@@ -532,9 +549,10 @@ Tablio is heading for a stable 1.0. Upcoming releases focus on:
 - **0.5.0 — Business features:** Excel import/export, printing and PDF, a filter builder, batch editing, conditional formatting, a fill handle, row dragging and a theme builder. 0.5.1 adds the column menu, animated column dragging and user grouping.
 - **0.6.0 — Architecture:** headless hooks, plugins, custom rendering, reusable editors, and examples for Next.js, Tailwind CSS and shadcn/ui.
 - **0.7.0 — Advanced data:** trees, groups, pivots and details from the server, live WebSocket updates, optimistic editing with rollback, and a better cache.
-- **0.7.0 and later:** server-side grouping, pivoting and tree data, live updates, and accessibility acceptance testing.
+- **0.8.0 — Accessibility and languages:** right-to-left layout, seven languages, keyboard improvements and an accessibility guide.
+- **0.9.0 and later:** release candidate, and testing by hand with screen readers and phones.
 
-[ROADMAP.md](ROADMAP.md) has the detailed priorities and release acceptance criteria. [feature-coverage.json](feature-coverage.json) tracks 64 provisional feature contracts, 55 of them (85.9%) implemented. Partial contracts get zero credit, and this is not a percentage of the AG Grid catalog.
+[ROADMAP.md](ROADMAP.md) has the detailed priorities and release acceptance criteria. [feature-coverage.json](feature-coverage.json) tracks 64 provisional feature contracts, 56 of them (87.5%) implemented. Partial contracts get zero credit, and this is not a percentage of the AG Grid catalog.
 
 ## Contributing
 

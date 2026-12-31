@@ -5,12 +5,21 @@ import {isInteractive} from './shared.js';
 /** Keyboard behavior of headers and cells. */
 export function createKeyboard(grid) {
   const {bodyHeight, count, detailLayout, entryAt, firstRow, isBodyRow, isExpandable, isExpanded, lastRow, layout, moveFocus, range, rowHeight, rowOffset, toggleGroup} = grid;
+  // Column indexes grow in reading direction, so the arrow keys swap in RTL.
+  const [backKey, forwardKey] = grid.rtl ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];
+  /** Moves to the next or previous cell, across rows. False at either end of the grid. */
+  const stepCell = (rowIndex, col, step) => {
+    const size = layout.items.length, next = rowIndex * size + col + step, row = Math.floor(next / size);
+    if (row < firstRow || row > lastRow) return false;
+    moveFocus(row, next - row * size);
+    return true;
+  };
   const headerKeyDown = (event, item) => {
     if (grid.enableColumnMenu && !item.column.internal && event.altKey && event.key === 'ArrowDown') {
       event.preventDefault(); grid.openColumnMenu(item.column.id, event.currentTarget.closest('[role=columnheader]')); return;
     }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
+    const step = {[backKey]: -1, [forwardKey]: 1}[event.key];
     if (step && event.shiftKey) {if (item.column.resizable !== false) grid.resizeBy(item, step * 10);}
     else if (step) grid.focusHeader(item.index + step);
     else if (event.key === 'Home') grid.focusHeader(0);
@@ -50,27 +59,36 @@ export function createKeyboard(grid) {
     if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === 'c') {
       event.preventDefault(); grid.copySelection().catch(grid.onEditError ?? (() => {})); return;
     }
+    if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === 'a' && grid.selectionEnabled && grid.selectionMode === 'multiple' && grid.virtualRowCount === undefined) {
+      event.preventDefault();
+      if (!grid.selection.allSelected) grid.selection.toggleAll();
+      return;
+    }
+    if (key === 'Enter' && event.altKey && grid.renderDetailPanel) {
+      event.preventDefault();
+      if (entry.type === 'row') grid.toggleDetails(entry.id);
+      return;
+    }
     if (key === 'Enter' || key === 'F2') {event.preventDefault(); grid.beginEdit(entry, item.column); return;}
     if (key === ' ' && grid.selectionEnabled) {event.preventDefault(); grid.selectRow(entry); return;}
     if (key === 'Tab' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      const size = layout.items.length, next = rowIndex * size + item.index + (event.shiftKey ? -1 : 1);
-      const row = Math.floor(next / size);
-      if (row >= firstRow && row <= lastRow) {event.preventDefault(); moveFocus(row, next - row * size);}
+      if (grid.tabNavigation !== 'exit' && stepCell(rowIndex, item.index, event.shiftKey ? -1 : 1)) event.preventDefault();
       return;
     }
     if (grid.hierarchical && item.index === grid.firstDataIndex && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      if (key === 'ArrowRight' && isExpandable(entry) && !isExpanded(entry)) {event.preventDefault(); toggleGroup(entry.id); return;}
-      if (key === 'ArrowLeft' && isExpandable(entry) && isExpanded(entry)) {event.preventDefault(); toggleGroup(entry.id); return;}
-      if (key === 'ArrowLeft' && entry.depth > 0) {
+      if (key === forwardKey && isExpandable(entry) && !isExpanded(entry)) {event.preventDefault(); toggleGroup(entry.id); return;}
+      if (key === backKey && isExpandable(entry) && isExpanded(entry)) {event.preventDefault(); toggleGroup(entry.id); return;}
+      if (key === backKey && entry.depth > 0) {
         let parent = rowIndex - 1;
         while (parent >= 0 && (entryAt(parent).type === 'detail' || entryAt(parent).depth >= entry.depth)) parent--;
         if (parent >= 0) {event.preventDefault(); moveFocus(parent, item.index); return;}
       }
     }
+    if (key === 'ArrowUp' && rowIndex === firstRow && !event.shiftKey) {event.preventDefault(); grid.focusHeader(item.index); return;}
     const pageRows = Math.max(1, Math.floor(bodyHeight / rowHeight));
     const commands = {
       ArrowDown: [rowIndex + 1, item.index], ArrowUp: [rowIndex - 1, item.index],
-      ArrowLeft: [rowIndex, item.index - 1], ArrowRight: [rowIndex, item.index + 1],
+      [backKey]: [rowIndex, item.index - 1], [forwardKey]: [rowIndex, item.index + 1],
       // Stop at the body edge before stepping into a pinned section.
       PageDown: [rowIndex < count - 1 ? Math.min(count - 1, Math.max(rowIndex + 1, detailLayout && isBodyRow(rowIndex)
         ? detailLayout.indexAt(rowOffset(rowIndex) + bodyHeight) - 1 : rowIndex + pageRows)) : rowIndex + 1, item.index],
@@ -85,5 +103,5 @@ export function createKeyboard(grid) {
       event.preventDefault(); moveFocus(...destination, event.shiftKey);
     }
   };
-  return {headerKeyDown, cellKeyDown};
+  return {headerKeyDown, cellKeyDown, stepCell};
 }

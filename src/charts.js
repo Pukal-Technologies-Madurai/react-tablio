@@ -1,5 +1,8 @@
 import React from 'react';
 
+// Coordinates and text anchors run left to right, also on a right-to-left page.
+const LTR = {direction: 'ltr'};
+
 const h = React.createElement;
 const DEFAULT_COLORS = ['#3567d6', '#1e987e', '#d68a22', '#aa5ec9', '#d15465', '#5d8396'];
 
@@ -95,7 +98,7 @@ export function Sparkline({values, width = 140, height = 28, color = 'currentCol
     if (segments.at(-1)?.segment !== entry.segment) segments.push({segment: entry.segment, entries: []});
     segments.at(-1).entries.push(entry);
   }
-  return h('svg', {
+  return h('svg', {style: LTR,
     width, height, viewBox: `0 0 ${width} ${height}`, role: 'img',
     'aria-label': `${label}, ${values.length} input values`, focusable: false,
   }, h('title', null, label), segments.map(segment => h('polyline', {
@@ -215,7 +218,7 @@ export function Chart({type = 'line', data, width = 640, height = 320, maxPoints
       }
     });
   }
-  return h('svg', {
+  return h('svg', {style: LTR,
     width, height, viewBox: `0 0 ${width} ${height}`, role: onDatumClick ? 'group' : 'img', 'aria-label': label,
     'data-chart-type': type, 'data-input-count': data.length, 'data-rendered-count': sampled.length,
   }, h('title', null, label), type !== 'pie' && h('path', {

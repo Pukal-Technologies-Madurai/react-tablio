@@ -34,7 +34,11 @@ const RemoteGroupsExample = lazy(() => import('./RemoteGroupsExample'));
 const RemotePivotExample = lazy(() => import('./RemotePivotExample'));
 const LiveUpdatesExample = lazy(() => import('./LiveUpdatesExample'));
 const OptimisticEditingExample = lazy(() => import('./OptimisticEditingExample'));
+const LocalizationExample = lazy(() => import('./LocalizationExample'));
+const KeyboardExample = lazy(() => import('./KeyboardExample'));
 const RemoteDetailsExample = lazy(() => import('./RemoteDetailsExample'));
+import localizationSource from './LocalizationExample.tsx?raw';
+import keyboardSource from './KeyboardExample.tsx?raw';
 import headlessSource from './HeadlessExample.tsx?raw';
 import pluginsSource from './PluginsExample.tsx?raw';
 import customRenderingSource from './CustomRenderingExample.tsx?raw';
@@ -483,6 +487,25 @@ export const examples: Example[] = [
     props: [
       { name: 'createDetailLoader', type: '({ load, maxEntries, maxAge })', description: 'Loads and caches one record per opened row. invalidate(id) loads it again.' },
       { name: 'RemoteDetail', type: 'loader, id, row, children', description: 'Shows loading, failure with retry, or the loaded data.' },
+    ],
+  },
+  {
+    id: 'keyboard', title: 'Keyboard only', shortTitle: 'Keyboard', category: 'Essentials',
+    description: 'Move, select, edit and open rows without touching the mouse. Choose whether Tab goes through the cells or leaves the grid.',
+    tags: ['Accessibility', 'Shortcuts', 'Focus'], component: KeyboardExample, source: keyboardSource, file: 'KeyboardExample.tsx',
+    instructions: ['Press Tab until a name is outlined. Press Enter, type a new name, then press Tab: it is saved and the next cell is ready.', 'Press Space to select a row, Ctrl + A for all rows, and Alt + Enter to open details.', 'Tick “Tab leaves the grid” and press Tab in a cell. You land on the button below.'],
+    props: [
+      { name: 'tabNavigation', type: "'cells' | 'exit'", description: 'cells (default) moves through all cells. exit leaves the grid; arrow keys move between cells.' },
+    ],
+  },
+  {
+    id: 'localization', title: 'Languages & right to left', shortTitle: 'Languages & RTL', category: 'Appearance',
+    description: 'Show the grid in another language. Arabic and Hebrew also turn it around: columns, menus, paging and arrow keys.',
+    tags: ['Translations', 'RTL', 'Number formats'], component: LocalizationExample, source: localizationSource, file: 'LocalizationExample.tsx',
+    instructions: ['Choose a language. Texts, numbers and country names change with it.', 'In Arabic, move with the arrow keys and drag a header: both follow what you see.', 'Right-click a header to see the translated menu.'],
+    props: [
+      { name: 'locale', type: 'GridLocale', description: 'Text, number format and direction. Ready-made: ar, de, es, fr, he, hi and ta from @tablio/react/locales.' },
+      { name: 'direction', type: "'ltr' | 'rtl'", description: 'Overrides the direction of the locale or the page.' },
     ],
   },
 ];

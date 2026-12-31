@@ -17,7 +17,7 @@ export default function ColorsExample() {
   // Colors picked by hand, kept apart for light and dark.
   const [custom, setCustom] = useState<{ light: GridColors; dark: GridColors }>({ light: {}, dark: {} });
   const [expanded, setExpanded] = useState<ReadonlySet<string | number> | 'all'>('all');
-  const [systemDark] = useState(() => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false);
+  const [systemDark] = useState(() => globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false);
   const edited = mode === 'dark' || (mode === 'auto' && systemDark) ? 'dark' : 'light';
   const colors = {
     light: { ...palettes[palette].light, ...custom.light },

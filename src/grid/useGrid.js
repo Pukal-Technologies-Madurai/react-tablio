@@ -15,7 +15,7 @@ import {useSelection} from '../hooks/useSelection.js';
 import {useSorting} from '../hooks/useSorting.js';
 import {arrangeColumns, fitColumns, screenX} from '../column-layout.js';
 import {compileColumnGroups, headerGroupRows, resolveColumnGroups} from '../header-groups.js';
-import {defaultLocale} from '../locale.js';
+import {defaultLocale, fillTemplate, formatNumber} from '../locale.js';
 import {slide, useBrowserLayoutEffect} from '../motion.js';
 import {showOnTop} from '../popup.js';
 import {createSizedLayout, createSparseLayout} from '../row-layout.js';
@@ -48,14 +48,14 @@ export function useGrid(props) {
     onExpandedGroupIdsChange, cellSelection = false, onCellRangeChange, apiRef,
     virtualRowCount, getRowAt, getEntryAt, onViewportChange, showQuickFilter = false, showColumnFilters = false, columnFilters: controlledFilters, onColumnFiltersChange,
     showRowNumbers = false, renderRowActions, density: controlledDensity, onDensityChange, showDensitySelector = false, enableFullscreen = false,
-    localeText = EMPTY_OBJECT, renderToolbar, initialState,
+    locale: language, localeText = EMPTY_OBJECT, direction = language?.direction, tabNavigation = 'cells', renderToolbar, initialState,
     getRowHeight, renderDetailPanel, detailRowHeight = 180, expandedDetailIds: controlledDetails, onExpandedDetailIdsChange,
     pinnedTopRows = EMPTY, pinnedBottomRows = EMPTY,
     columnGroups = EMPTY, openColumnGroupIds: controlledOpenGroups, onOpenColumnGroupIdsChange,
     enableFillHandle = false, onRowReorder, fillWidth = true, enableColumnMenu = true,
   } = props;
   const {plugins, columns, editors, getCellFormat} = usePluginProps(props.plugins, props.columns, props.editors, props.getCellFormat);
-  const locale = useMemo(() => ({...defaultLocale, ...localeText}), [localeText]);
+  const locale = useMemo(() => ({...defaultLocale, ...language?.grid, ...localeText}), [language, localeText]);
 
   // State the application may own.
   const [density, setDensity] = useControlled(controlledDensity, initialState?.density ?? 'comfortable', onDensityChange);
@@ -79,6 +79,7 @@ export function useGrid(props) {
   if (!Number.isFinite(height) || height < 100 || !Number.isFinite(rowHeight) || rowHeight < 20) {
     throw new RangeError('height must be >= 100 and rowHeight must be >= 20');
   }
+  if (direction !== undefined && direction !== 'ltr' && direction !== 'rtl') throw new RangeError('direction must be ltr or rtl');
   if (typeof getRowId !== 'function') throw new TypeError('getRowId is required');
   if (!Number.isFinite(overscan) || overscan < 0) throw new RangeError('overscan must be finite and nonnegative');
   if (pageSizeOptions?.some(value => !Number.isInteger(value) || value < 1)) throw new RangeError('Page sizes must be positive integers');
@@ -96,7 +97,10 @@ export function useGrid(props) {
   // State that only this grid instance needs.
   const [fullscreen, setFullscreen] = useState(false), [fullscreenHeight, setFullscreenHeight] = useState(height);
   const [measuredToolbarHeight, setToolbarHeight] = useState(48);
-  const [scroll, setScroll] = useState({top: 0, physicalTop: 0, left: 0, width: 800, measured: false});
+  const [scroll, setScroll] = useState({top: 0, physicalTop: 0, left: 0, width: 800, measured: false, rtl: false});
+  // Without a direction the grid follows the page, which is only known once it is mounted.
+  // Inside the grid every horizontal position counts from the start edge: the left one, or the right one in RTL.
+  const rtl = direction ? direction === 'rtl' : scroll.rtl, sign = rtl ? -1 : 1;
   const [focus, setFocus] = useState({row: 0, col: 0}), [headerFocus, setHeaderFocus] = useState({col: 0});
   const [range, setRange] = useState(null), [editing, setEditing] = useState(null), [pasting, setPasting] = useState(false);
   const [fillPreview, setFillPreview] = useState(null), [rowDrop, setRowDrop] = useState(null), [announcement, setAnnouncement] = useState('');
@@ -279,7 +283,7 @@ export function useGrid(props) {
     (item.left + item.width >= scroll.left - 160 && item.left <= scroll.left + scroll.width + 160));
   const groupRuns = useMemo(() => headerGroupRows(view.ordered, groupModel), [view, groupModel]);
   const cellStyle = (item, header = false, size = rowHeight) => ({
-    position: 'absolute', width: item.width, height: size, left: screenX(item, scroll) + scroll.left,
+    position: 'absolute', width: item.width, height: size, [rtl ? 'right' : 'left']: screenX(item, scroll) + scroll.left,
     zIndex: item.column.pinned ? 2 : 0,
     ...(item.column.pinned && {backgroundColor: header ? 'var(--pg-header)' : 'var(--pg-background)'}),
   });
@@ -288,8 +292,9 @@ export function useGrid(props) {
   const syncScroll = useCallback(() => {
     const el = viewport.current;
     if (el) setScroll({measured: true, width: el.clientWidth, physicalTop: el.scrollTop,
-      top: el.scrollTop * scrollScale, left: el.scrollLeft});
-  }, [scrollScale]);
+      // Browsers count scrollLeft down from zero in RTL.
+      top: el.scrollTop * scrollScale, left: Math.abs(el.scrollLeft), rtl: window.getComputedStyle(el).direction === 'rtl'});
+  }, [scrollScale, direction]);
   useEffect(() => {
     if (!fullscreen) return;
     const resize = () => setFullscreenHeight(window.innerHeight);
@@ -384,9 +389,10 @@ export function useGrid(props) {
   const revealColumn = index => {
     const el = viewport.current, item = layout.items[index];
     if (!item || item.column.pinned) return;
-    if (item.left < el.scrollLeft + layout.pinnedLeft) el.scrollLeft = Math.max(0, item.left - layout.pinnedLeft);
-    else if (item.left + item.width > el.scrollLeft + el.clientWidth - layout.pinnedRight) {
-      el.scrollLeft = item.left + item.width - el.clientWidth + layout.pinnedRight;
+    const left = Math.abs(el.scrollLeft);
+    if (item.left < left + layout.pinnedLeft) el.scrollLeft = sign * Math.max(0, item.left - layout.pinnedLeft);
+    else if (item.left + item.width > left + el.clientWidth - layout.pinnedRight) {
+      el.scrollLeft = sign * (item.left + item.width - el.clientWidth + layout.pinnedRight);
     }
   };
   const focusHeader = index => {
@@ -512,6 +518,16 @@ export function useGrid(props) {
     if (entry) bodyRows.push({key: `${entry.type}:${entry.id}`, entry, index, top: rowOffset(index) - scroll.top + scroll.physicalTop, ariaRowIndex: index + bodyAriaOffset});
   }
   const motionKey = useMemo(() => view.ordered.map(item => `${item.column.id}:${item.column.pinned ?? ''}`).join('\n'), [view]);
+  // Screen readers differ in whether they notice a changed aria-sort, so the result is also announced.
+  const announcedSort = useRef(null), sortText = sort.map(rule => `${nameOf(rule.id)} ${rule.direction === 'asc' ? locale.sortedAscending : locale.sortedDescending}`).join(', ');
+  useEffect(() => {
+    if (announcedSort.current !== null && announcedSort.current !== sortText) setAnnouncement(sortText || locale.sortCleared);
+    announcedSort.current = sortText;
+  }, [sortText]);
+  const toggleDetails = id => {
+    setAnnouncement(expandedDetails.has(id) ? locale.detailsClosed : locale.detailsOpened);
+    setDetailIds(toggled(expandedDetails, id));
+  };
   const sortKey = `${sort.map(rule => `${rule.id}:${rule.direction}`)}|${groupBy}`;
   useBrowserLayoutEffect(() => {
     const now = {view, motionKey, sortKey, openIds, count, bodyRows, top: scroll.physicalTop, measured: scroll.measured}, before = painted.current;
@@ -520,7 +536,7 @@ export function useGrid(props) {
     const moves = [];
     if (before.motionKey !== motionKey) {
       const from = new Map(before.view.items.map(item => [item.column.id, screenX(item, scroll)]));
-      const steps = view.items.map(item => {const x = from.get(item.column.id); return x === undefined ? {fade: true} : {dx: x - screenX(item, scroll)};});
+      const steps = view.items.map(item => {const x = from.get(item.column.id); return x === undefined ? {fade: true} : {dx: sign * (x - screenX(item, scroll))};});
       for (const element of gridRef.current.querySelectorAll('[aria-colindex]:not(.pg-header-group)')) moves.push({element, ...steps[element.getAttribute('aria-colindex') - 1]});
     } else if (before.top === scroll.physicalTop && (before.sortKey !== sortKey || (hierarchical && before.openIds !== openIds && before.count !== count))) {
       const from = new Map(before.bodyRows.map(row => [row.key, row.top]));
@@ -531,11 +547,14 @@ export function useGrid(props) {
   });
 
   const grid = {
-    ...props, rows, columns, plugins, footers, editors, getCellFormat, locale, height, rowHeight, isRowSelectable, selectionMode, cellSelection, pagination, virtualRowCount,
+    ...props, rows, columns, plugins, footers, editors, getCellFormat, locale, direction, rtl, tabNavigation,
+    formatNumber: value => formatNumber(value, language?.code), fillTemplate: (template, values) => fillTemplate(template, values, language?.code),
+    /** Distance of a pointer from the start edge of the scrolled area. */
+    inlineX: clientX => {const box = viewport.current.getBoundingClientRect(); return rtl ? box.right - clientX : clientX - box.left;}, height, rowHeight, isRowSelectable, selectionMode, cellSelection, pagination, virtualRowCount,
     showToolbar, showQuickFilter, showColumnFilters, showDensitySelector, enableFullscreen, enableFillHandle, enableColumnMenu, pinnedTopRows, pinnedBottomRows, detailRowHeight,
     density, setDensity, pageSize, updatePageSize, page, pageCount, setPage, changePage, sort, setSort, toggleSort, clearSort, query, updateQuery,
     columnFilters, updateFilters, updateFilter, groupBy, canGroup, updateGroupBy, toggleGroupBy, aggregations, setAggregations,
-    selection, candidateCount: candidateIds.length, selectionEnabled, selectedIds, setSelectedIds, selectRow, expandedDetails, setDetailIds, toggleDetails: id => setDetailIds(toggled(expandedDetails, id)),
+    selection, candidateCount: candidateIds.length, selectionEnabled, selectedIds, setSelectedIds, selectRow, expandedDetails, setDetailIds, toggleDetails,
     columnState, commitColumns, changeColumns, changeColumn: (id, patch) => changeColumns({[id]: patch}), setColumnState, showAllColumns, autoSizeColumns, nameOf,
     groupModel, groupRuns, openGroups, setOpenGroups, toggleColumnGroup: id => setOpenGroups(toggled(openGroups, id)), expandableGroups,
     displayColumns, firstDataIndex, layout, view, visible, cellStyle, model, sourceCount, count, pageOffset, topCount, bottomCount, firstRow, lastRow, isBodyRow, pinnedEntry, entryAt, bodyRows,

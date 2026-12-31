@@ -8,7 +8,7 @@ function renderDetailRow({grid, key, entry, top, ariaRowIndex}) {
   const {scroll} = grid;
   return h('div', {key, role: 'row', className: 'pg-detail-row', 'aria-rowindex': ariaRowIndex,
     style: {position: 'absolute', top, height: grid.detailRowHeight, width: Math.max(grid.layout.width, scroll.width)}},
-  h('div', {role: 'gridcell', 'aria-colspan': grid.displayColumns.length, style: {position: 'sticky', left: 0, width: scroll.width || '100%', height: '100%', overflow: 'auto'}},
+  h('div', {role: 'gridcell', 'aria-colspan': grid.displayColumns.length, style: {position: 'sticky', [grid.rtl ? 'right' : 'left']: 0, width: scroll.width || '100%', height: '100%', overflow: 'auto'}},
     h('div', {role: 'region', 'aria-label': `${grid.locale.expand}: ${entry.id}`}, grid.renderDetailPanel({row: entry.row, rowId: entry.id}))));
 }
 

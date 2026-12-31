@@ -6,7 +6,7 @@ import {ColumnFilter, SelectionCheckbox} from './controls.js';
 const h = React.createElement;
 
 /** Header rows sit outside the scrolled area, so they follow its horizontal position. */
-const renderTrack = (grid, role, children) => h('div', {role, style: {position: 'relative', width: grid.layout.width, transform: `translateX(${-grid.scroll.left}px)`}}, children);
+const renderTrack = (grid, role, children) => h('div', {role, style: {position: 'relative', width: grid.layout.width, transform: `translateX(${grid.rtl ? grid.scroll.left : -grid.scroll.left}px)`}}, children);
 
 function renderHeaderGroupRow({grid, runs, level}) {
   const {scroll} = grid;
@@ -20,9 +20,9 @@ function renderHeaderGroupRow({grid, runs, level}) {
       // Keep the label readable while a wide group is partly scrolled out of view.
       const shift = run.pinned ? 0 : clamp(scroll.left + grid.layout.pinnedLeft - first.left, 0, Math.max(0, run.width - 96));
       return h('div', {role: 'columnheader', key: run.key, className: 'pg-header-group', 'aria-colindex': first.index + 1, 'aria-colspan': run.span,
-        style: {...grid.cellStyle(first, true), width: run.width, paddingLeft: shift}},
+        style: {...grid.cellStyle(first, true), width: run.width, paddingInlineStart: shift}},
       grid.expandableGroups.has(group.id)
-        ? h('button', {type: 'button', 'aria-expanded': open, onClick: () => grid.toggleColumnGroup(group.id)}, label, h('span', {'aria-hidden': true}, open ? ' ◂' : ' ▸'))
+        ? h('button', {type: 'button', 'aria-expanded': open, onClick: () => grid.toggleColumnGroup(group.id)}, label, h('span', {'aria-hidden': true}, open === grid.rtl ? ' ▸' : ' ◂'))
         : h('span', {className: 'pg-header-group-label'}, label));
     })));
 }
@@ -66,7 +66,7 @@ function renderHeaderCell({grid, item}) {
     'aria-valuemin': column.minWidth ?? 48, 'aria-valuemax': column.maxWidth ?? 2000, 'aria-valuenow': item.width,
     onPointerDown: event => grid.startResize(event, item),
     onKeyDown: event => {if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      event.preventDefault(); grid.resizeBy(item, event.key === 'ArrowLeft' ? -10 : 10);
+      event.preventDefault(); grid.resizeBy(item, (event.key === 'ArrowLeft') === grid.rtl ? 10 : -10);
     }},
   }));
 }

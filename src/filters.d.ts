@@ -1,6 +1,7 @@
 import type {GridColors, GridColorSchemes} from './colors.js';
 import type {ReactElement} from 'react';
 import type {FilterExpression} from './models.js';
+import type {GridLocale} from './index.js';
 export interface FilterBuilderColumn {
   id: string;
   header?: string;
@@ -27,7 +28,12 @@ export interface FilterBuilderProps {
   value?: FilterExpression | null;
   /** Receives a valid expression, or null when no condition is complete. */
   onChange?: (expression: FilterExpression | null) => void;
+  /** The same `locale` as the grid. */
+  locale?: GridLocale;
+  /** Changes single strings. Wins over `locale`. */
   localeText?: Partial<FilterLocaleText>;
+  /** Default: the direction of `locale`, or else of the page. */
+  direction?: 'ltr' | 'rtl';
   /** How deep groups can be nested. Defaults to 3. */
   maxDepth?: number;
   /** Match the grid's `theme`. */

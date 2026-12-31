@@ -1,6 +1,6 @@
 ﻿# React Tablio documentation
 
-This React, TypeScript, and Vite site runs the package in the parent directory. It has a landing page, a topic menu at `#/docs`, themed tables at `#/showcase`, live examples, source tabs, a practical API reference, and a feature inventory generated from `../feature-coverage.json`. The inventory distinguishes implemented, partial, and planned work; it is not an AG Grid parity claim.
+This React, TypeScript, and Vite site runs the package in the parent directory. It has a landing page, a topic menu at `/docs`, themed tables at `/showcase`, live examples, source tabs, a practical API reference, and a feature inventory generated from `../feature-coverage.json`. The inventory distinguishes implemented, partial, and planned work; it is not an AG Grid parity claim.
 
 ## Run locally
 
@@ -19,7 +19,7 @@ npm run build
 npm run test:e2e
 ```
 
-The browser suite can use Playwright Chromium by setting `PLAYWRIGHT_BROWSER=chromium` after installing it with `npx playwright install chromium`. Hash routes work on static hosts without rewrite rules. 
+The browser suite can use Playwright Chromium by setting `PLAYWRIGHT_BROWSER=chromium` after installing it with `npx playwright install chromium`. `npm run build` also writes HTML for every page, the sitemap and `404.html` (`scripts/prerender.mjs`), so search engines can read the site and static hosts need no rewrite rules. Titles and descriptions come from `src/seo.ts`. Archived versions keep hash addresses.
 
 ## Deploy to Vercel
 

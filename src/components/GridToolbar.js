@@ -4,12 +4,15 @@ import {ColumnPanel, Icon} from '../column-ui.js';
 import {EMPTY} from '../grid/shared.js';
 const h = React.createElement;
 
+/** A locale may give a whole sentence; otherwise the number stands before one word. */
+const countText = ({locale, fillTemplate, formatNumber}, template, word, count) => locale[template] ? fillTemplate(locale[template], {count}) : `${formatNumber(count)} ${locale[word]}`;
+
 export function renderToolbarRow({grid}) {
   if (!grid.hasToolbar) return null;
   const {columnPanel, density, fullscreen, locale, selectedIds, sourceCount} = grid;
   return h('div', {ref: grid.toolbarRef, className: 'pg-toolbar'},
-    h('span', {'aria-live': 'polite'}, `${(grid.groupBy.length && !grid.treeParentId ? grid.model.length : sourceCount).toLocaleString()} ${locale.rows}`),
-    grid.selectionEnabled && h('span', {'aria-live': 'polite'}, `${selectedIds.size} ${locale.selected}`),
+    h('span', {'aria-live': 'polite'}, countText(grid, 'rowCount', 'rows', grid.groupBy.length && !grid.treeParentId ? grid.model.length : sourceCount)),
+    grid.selectionEnabled && h('span', {'aria-live': 'polite'}, countText(grid, 'selectedCount', 'selected', selectedIds.size)),
     grid.showQuickFilter && h('input', {type: 'search', 'aria-label': locale.search, placeholder: locale.search, value: grid.query,
       onChange: event => grid.updateQuery(event.target.value)}),
     grid.showDensitySelector && h('select', {'aria-label': locale.density, value: density, onChange: event => grid.setDensity(event.target.value)},
@@ -36,7 +39,7 @@ export function renderGroupBar({grid}) {
 export function renderColumnsPanel({grid}) {
   const {changeColumn, columnPanel, columnsButton, locale} = grid;
   if (!grid.showToolbar) return null;
-  return h(ColumnPanel, {open: columnPanel, anchor: grid.getColumnsButton, locale, onMove: grid.placeColumn,
+  return h(ColumnPanel, {open: columnPanel, anchor: grid.getColumnsButton, locale, rtl: grid.rtl, onMove: grid.placeColumn,
     onClose: keepFocus => {grid.setColumnPanel(false); if (keepFocus) columnsButton.current?.focus();},
     columns: columnPanel ? grid.arrangedColumns().map((state, _, all) => ({...state, name: grid.nameOf(state.id), locked: !state.hidden && all.filter(item => !item.hidden).length < 2})) : EMPTY,
     onHide: (id, hidden) => changeColumn(id, {hidden}), onPin: (id, pinned) => changeColumn(id, {pinned}),

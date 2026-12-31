@@ -9,6 +9,7 @@ import {printRows} from '../src/print.js';
 import {palettes} from '../src/themes.js';
 import {persistState, statusBar} from '../src/plugins.js';
 import {useTablio, useVirtualization} from '../src/headless.js';
+import {ar} from '../src/locales.js';
 import '../src/style.css';
 
 const rows = Array.from({length: 120}, (_, id) => ({id: id + 1, name: `Person ${String(id + 1).padStart(3, '0')}`, team: id % 2 ? 'Engineering' : 'Design', amount: (id + 1) * 10}));
@@ -126,6 +127,24 @@ function ColorsGrid() {
   </>;
 }
 
+const rtlColumns = [{id: 'name', header: 'الاسم', width: 180, pinned: 'left', editable: true}, {id: 'team', header: 'الفريق', width: 260, filterType: 'select', filterOptions: ['Design', 'Engineering', 'People']},
+  {id: 'city', header: 'المدينة', width: 260, editable: true}, {id: 'salary', header: 'الراتب', width: 260, filterType: 'number', editable: true, editor: 'number'}, {id: 'id', header: 'الرقم', width: 160, pinned: 'right'}];
+const rtlPlugins = [statusBar({labels: ar.statusBar})];
+/** Arabic, in every theme, or an English grid that only inherits the direction of the page. */
+function RtlGrid({inherited}) {
+  const history = useGridHistory(staffRows, {getRowId, columns: rtlColumns});
+  const [theme, setTheme] = useState('light');
+  if (inherited) return <div dir="rtl"><DataGrid rows={staffRows} columns={staffColumns} getRowId={getRowId} height={320} ariaLabel="Inherited grid" showToolbar /></div>;
+  return <>
+    <label>Grid theme <select value={theme} onChange={event => setTheme(event.target.value)}>{['light', 'dark', 'minimal', 'enterprise', 'spreadsheet'].map(name => <option key={name}>{name}</option>)}</select></label>
+    <div style={{maxWidth: 760}}>
+      <FilterBuilder columns={rtlColumns} locale={ar} theme={theme === 'dark' ? 'dark' : 'light'} />
+      <DataGrid rows={history.rows} columns={rtlColumns} getRowId={getRowId} height={420} ariaLabel="Arabic grid" theme={theme} locale={ar} plugins={rtlPlugins} showToolbar showQuickFilter showColumnFilters
+        enableRowSelection enableGrouping cellSelection enableFillHandle pagination pageSize={20} pageSizeOptions={[10, 20]} onCellEdit={history.onCellEdit} onPasteCells={history.onPasteCells} onRowReorder={history.onRowReorder} renderDetailPanel={detail} detailRowHeight={140} />
+    </div>
+  </>;
+}
+
 function App() {
   const history = useGridHistory(rows, {getRowId, columns});
   const api = useRef(null);
@@ -137,7 +156,7 @@ function App() {
   const largeRows = useMemo(() => mode === 'scale' ? Array.from({length: 100000}, (_, id) => ({id: id + 1, name: `Record ${id + 1}`, team: 'Engineering', amount: 100000 - id})) : [], [mode]);
   return <main><h1>React Tablio release validation</h1>
     <nav aria-label="Fixture controls">
-      <label>Example <select value={mode} onChange={event => {setMode(event.target.value); setQuery('');}}><option value="controls">Controls</option><option value="details">Details</option><option value="scale">100k rows</option><option value="layout">Layout</option><option value="menu">Menu</option><option value="business">Business</option><option value="colors">Colors</option><option value="columns">Columns</option><option value="plugins">Plugins</option><option value="headless">Headless</option></select></label>
+      <label>Example <select value={mode} onChange={event => {setMode(event.target.value); setQuery('');}}><option value="controls">Controls</option><option value="details">Details</option><option value="scale">100k rows</option><option value="layout">Layout</option><option value="menu">Menu</option><option value="business">Business</option><option value="colors">Colors</option><option value="columns">Columns</option><option value="plugins">Plugins</option><option value="headless">Headless</option><option value="rtl">RTL</option><option value="rtl-inherited">Inherited RTL</option></select></label>
       <button onClick={history.undo} disabled={!history.canUndo}>Undo</button><button onClick={history.redo} disabled={!history.canRedo}>Redo</button>
       <button onClick={() => setSnapshot(JSON.parse(JSON.stringify(api.current.getState())))}>Save view</button>
       <button disabled={!snapshot} onClick={() => api.current.restoreState(snapshot)}>Restore view</button>
@@ -145,7 +164,7 @@ function App() {
       <button onClick={() => api.current.autoSizeColumns()}>Auto size</button>
       <button onClick={() => api.current.scrollToRow(99999)}>Last record</button>
     </nav>
-    {mode === 'layout' ? <LayoutGrid theme={theme} /> : mode === 'menu' ? <MenuGrid /> : mode === 'business' ? <BusinessGrid /> : mode === 'columns' ? <ColumnsGrid theme={theme} /> : mode === 'plugins' ? <PluginsGrid theme={theme} /> : mode === 'headless' ? <HeadlessList /> : mode === 'colors' ? <ColorsGrid /> : <DataGrid key={mode} rows={mode === 'scale' ? largeRows : history.rows} columns={columns} getRowId={getRowId}
+    {mode === 'layout' ? <LayoutGrid theme={theme} /> : mode === 'menu' ? <MenuGrid /> : mode === 'business' ? <BusinessGrid /> : mode === 'columns' ? <ColumnsGrid theme={theme} /> : mode === 'plugins' ? <PluginsGrid theme={theme} /> : mode.startsWith('rtl') ? <RtlGrid key={mode} inherited={mode !== 'rtl'} /> : mode === 'headless' ? <HeadlessList /> : mode === 'colors' ? <ColorsGrid /> : <DataGrid key={mode} rows={mode === 'scale' ? largeRows : history.rows} columns={columns} getRowId={getRowId}
       apiRef={api} height={580} ariaLabel="Release grid" showToolbar showQuickFilter query={query} onQueryChange={setQuery}
       showColumnFilters={mode !== 'scale'} enableRowSelection showDensitySelector enableFullscreen theme={theme}
       pagination={mode !== 'scale'} pageSizeOptions={mode !== 'scale' ? [5, 10, 25] : undefined} initialState={{pageSize: 5}}

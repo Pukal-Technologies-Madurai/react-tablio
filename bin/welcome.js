@@ -7,9 +7,9 @@ const {version, homepage, repository} = JSON.parse(readFileSync(new URL('../pack
 const color = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code, text) => color ? `\u001b[${code}m${text}\u001b[0m` : text;
 const links = [
-  ['Get started', `${homepage}#/getting-started`],
-  ['Documentation', `${homepage}#/docs`],
-  ['Themed tables', `${homepage}#/showcase`],
+  ['Get started', `${homepage}getting-started/`],
+  ['Documentation', `${homepage}docs/`],
+  ['Themed tables', `${homepage}showcase/`],
   ['Star or report', repository.url.replace(/^git\+|\.git$/g, '')],
 ];
 console.log(`\n  ${paint('1;32', 'Thank you for choosing Tablio')} ${paint('2', `v${version}`)}\n`);

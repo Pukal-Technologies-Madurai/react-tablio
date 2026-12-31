@@ -16,19 +16,19 @@ export const Icon = ({name, className = ''}) => h('svg', {className: `pg-icon ${
   strokeWidth: BOLD.has(name) ? 2.2 : 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false}, h('path', {d: PATHS[name]}));
 
 /** `items` holds {key, label, icon, checked, disabled, onSelect | items} entries; null draws a separator. */
-export function ColumnMenu({open, anchor, token, label, items, backLabel, onClose}) {
+export function ColumnMenu({open, anchor, token, label, items, backLabel, rtl, onClose}) {
   const [page, setPage] = useState({token, key: null});
   const parent = page.token === token ? items.find(item => item && item.key === page.key) : null;
   // Drop separators that would open, close or double up in the list.
-  const shown = (parent ? [{key: 'back', label: backLabel, icon: 'left', onSelect: () => setPage({token, key: null}), stay: true}, null, ...parent.items] : items)
+  const shown = (parent ? [{key: 'back', label: backLabel, icon: rtl ? 'right' : 'left', onSelect: () => setPage({token, key: null}), stay: true}, null, ...parent.items] : items)
     .filter((item, index, list) => item || (index && list[index - 1] && list.slice(index).some(Boolean)));
   const onKeyDown = event => {
     const entries = [...event.currentTarget.querySelectorAll('[role^=menuitem]')], at = entries.indexOf(document.activeElement);
     const step = {ArrowDown: at + 1, ArrowUp: at < 0 ? -1 : at - 1, Home: 0, End: -1}[event.key];
     let next;
     if (step !== undefined) next = entries.at(step % entries.length);
-    else if (event.key === 'ArrowRight' && document.activeElement?.getAttribute('aria-haspopup')) document.activeElement.click();
-    else if (event.key === 'ArrowLeft' && parent) setPage({token, key: null});
+    else if (event.key === (rtl ? 'ArrowLeft' : 'ArrowRight') && document.activeElement?.getAttribute('aria-haspopup')) document.activeElement.click();
+    else if (event.key === (rtl ? 'ArrowRight' : 'ArrowLeft') && parent) setPage({token, key: null});
     else if (event.key === 'Tab') onClose(true);
     else if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
       next = [...entries.slice(at + 1), ...entries.slice(0, at + 1)].find(entry => entry.textContent.toLowerCase().startsWith(event.key.toLowerCase()));
@@ -48,11 +48,11 @@ export function ColumnMenu({open, anchor, token, label, items, backLabel, onClos
         item.onSelect();
         if (!item.stay) onClose(true);
       }}, h(Icon, {name: item.icon ?? 'check', className: item.icon || item.checked ? '' : 'pg-icon-empty'}), h('span', null, item.label),
-    item.items ? h(Icon, {name: 'next', className: 'pg-menu-end'}) : item.checked && item.icon && h(Icon, {name: 'check', className: 'pg-menu-end'}))));
+    item.items ? h(Icon, {name: 'next', className: 'pg-menu-end pg-flip'}) : item.checked && item.icon && h(Icon, {name: 'check', className: 'pg-menu-end'}))));
 }
 
 /** Lists every column in display order. Rows share one height, so a drag can be resolved from its position. */
-export function ColumnPanel({open, anchor, onClose, columns, locale, onHide, onPin, onMove, onRestore, children}) {
+export function ColumnPanel({open, anchor, onClose, columns, locale, rtl, onHide, onPin, onMove, onRestore, children}) {
   const list = useRef(null), order = useRef(null), latest = useRef(null), stop = useRef(null);
   const [dragging, setDragging] = useState(null);
   latest.current = {columns, onMove, onRestore};
@@ -94,9 +94,9 @@ export function ColumnPanel({open, anchor, onClose, columns, locale, onHide, onP
         }}, h(Icon, {name: 'grip'})),
       h('label', null, h('input', {type: 'checkbox', className: 'pg-switch', checked: !hidden, disabled: locked, onChange: event => onHide(id, !event.target.checked)}), h('span', null, name)),
       ['left', 'right'].map(side => {
-        const label = side === 'left' ? locale.pinLeft : locale.pinRight;
+        const icon = (side === 'left') !== !!rtl ? 'pinLeft' : 'pinRight', label = locale[icon];
         return h('button', {key: side, type: 'button', className: 'pg-option-pin', 'aria-pressed': pinned === side, title: label, 'aria-label': `${label}: ${name}`,
-          onClick: () => onPin(id, pinned === side ? null : side)}, h(Icon, {name: side === 'left' ? 'pinLeft' : 'pinRight'}));
+          onClick: () => onPin(id, pinned === side ? null : side)}, h(Icon, {name: icon}));
       })))),
     h('div', {className: 'pg-column-actions'}, children));
 }

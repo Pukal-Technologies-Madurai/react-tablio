@@ -39,10 +39,10 @@ function renderStatusOverlay({grid}) {
 /** Application data and commits remain controlled by the caller. */
 export function DataGrid(props) {
   const grid = useGrid(props);
-  const {ariaLabel = 'Data grid', className = '', colors, loading = false, style, theme = 'light'} = props;
+  const {ariaLabel = grid.locale.grid, className = '', colors, loading = false, style, theme = 'light'} = props;
   const {columnDrag, columnMenu, locale} = grid;
   return h('div', {
-    ref: grid.gridRef, className: `sg-grid pg-theme-${theme}${grid.fullscreen ? ' pg-fullscreen' : ''}${columnDrag ? ' pg-dragging-column' : ''} ${className}`,
+    ref: grid.gridRef, className: `sg-grid pg-theme-${theme}${grid.fullscreen ? ' pg-fullscreen' : ''}${columnDrag ? ' pg-dragging-column' : ''}${grid.rtl ? ' pg-rtl' : ''} ${className}`, dir: grid.direction,
     style: {...colorStyle(colors, theme), ...style, height: grid.effectiveHeight}, onPaste: grid.pasteCells,
   },
   renderToolbarRow({grid}),
@@ -56,7 +56,7 @@ export function DataGrid(props) {
   renderPinnedRows({grid, section: 'bottom'})),
   renderPluginFooters({grid}),
   renderPagination({grid}),
-  h(ColumnMenu, {open: columnMenu.open, anchor: columnMenu.anchor, token: columnMenu.token, onClose: grid.closeColumnMenu, backLabel: locale.back,
+  h(ColumnMenu, {open: columnMenu.open, anchor: columnMenu.anchor, token: columnMenu.token, onClose: grid.closeColumnMenu, backLabel: locale.back, rtl: grid.rtl,
     label: `${locale.columnMenu}: ${grid.nameOf(columnMenu.id)}`, items: columnMenu.open ? columnMenuItems(grid) : EMPTY}),
   renderColumnsPanel({grid}),
   columnDrag && h('div', {ref: grid.ghostRef, popover: 'manual', 'aria-hidden': true, className: `pg-drag-ghost${columnDrag.group ? ' pg-ghost-group' : ''}`}, h(Icon, {name: columnDrag.group ? 'group' : 'grip'}), grid.nameOf(columnDrag.id)),

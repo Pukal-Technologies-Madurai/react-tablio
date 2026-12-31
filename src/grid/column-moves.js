@@ -31,9 +31,9 @@ export function createColumnMoves(grid) {
     if (event.button !== 0) return;
     event.preventDefault();
     dragCleanup.current?.();
-    const x = event.clientX;
+    const x = grid.inlineX(event.clientX);
     setResizing(item.column.id);
-    const move = pointer => resizeTo(item, item.width + pointer.clientX - x);
+    const move = pointer => resizeTo(item, item.width + grid.inlineX(pointer.clientX) - x);
     const finish = () => {
       setResizing(null);
       window.removeEventListener('pointermove', move);
@@ -49,7 +49,8 @@ export function createColumnMoves(grid) {
     if (event.button !== 0 || item.column.internal || event.target.closest('.pg-resize,.pg-menu-button,input')) return;
     dragCleanup.current?.();
     const {clientX: x, clientY: y, pointerId} = event, {id} = item.column, el = viewport.current;
-    const grabbed = x - el.getBoundingClientRect().left - screenX(item, {left: el.scrollLeft, width: el.clientWidth});
+    const scrolled = () => ({left: Math.abs(el.scrollLeft), width: el.clientWidth});
+    const grabbed = grid.inlineX(x) - screenX(item, scrolled());
     let dragging = false, place = null;
     dragCleanup.current = trackPointer({pointerId, viewport: el, axis: 'x',
       onMove: pointer => {
@@ -57,7 +58,7 @@ export function createColumnMoves(grid) {
         if (!dragging) return false;
         const bar = grid.canGroup && grid.groupBarRef.current?.getBoundingClientRect();
         const overBar = bar && pointer.clientY >= bar.top && pointer.clientY <= bar.bottom && pointer.clientX >= bar.left && pointer.clientX <= bar.right;
-        const next = overBar ? {id, group: true} : {id, ...placeAt(layout, item, pointer.clientX - el.getBoundingClientRect().left - grabbed, {left: el.scrollLeft, width: el.clientWidth})};
+        const next = overBar ? {id, group: true} : {id, ...placeAt(layout, item, grid.inlineX(pointer.clientX) - grabbed, scrolled())};
         if (!place || place.group !== next.group || place.index !== next.index) setColumnDrag(next);
         place = next;
         grid.ghostPoint.current = {x: pointer.clientX, y: pointer.clientY}; grid.moveGhost();

@@ -12,21 +12,22 @@ import NotFound from './pages/NotFound';
 import FeatureCoverage from './pages/FeatureCoverage';
 import Playground from './pages/Playground';
 import Theming from './pages/Theming';
+import Accessibility from './pages/Accessibility';
 import Integrations from './pages/Integrations';
 import ThemeBuilder from './pages/ThemeBuilder';
 import Performance from './pages/Performance';
 import Releases, { ReleasePage } from './pages/Releases';
 import SiteHeader, { repo } from './components/SiteHeader';
 import { categories, categoryOf, sitePages } from './navigation';
+import { applyMeta, cleanPath } from './seo';
 
 const searchable = [
   ...sitePages.map(page => ({ ...page, text: '', icon: Grid2X2, group: 'Site' })),
   ...categories.flatMap(category => category.pages.map(page => ({ ...page, group: category.title }))),
 ];
-const titleOf = (path: string) => path === '/' ? 'The React data grid people want to read' : searchable.find(page => page.to === path)?.title ?? 'Page not found';
 
 export default function App() {
-  const { pathname } = useLocation();
+  const pathname = cleanPath(useLocation().pathname);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -41,7 +42,7 @@ export default function App() {
   useEffect(() => {
     setMenuOpen(false);
     setSearchOpen(false);
-    document.title = `${titleOf(pathname)} · React Tablio`;
+    applyMeta(pathname);
     window.scrollTo({ top: 0 });
     if (!initialRoute.current) main.current?.focus({ preventScroll: true });
     initialRoute.current = false;
@@ -79,7 +80,7 @@ export default function App() {
     <div className="workspace"><main ref={main} id="main" tabIndex={-1}><Routes>
       <Route path="/" element={<Landing />} /><Route path="/docs" element={<DocsHome />} /><Route path="/showcase" element={<Showcase />} /><Route path="/versions" element={<Versions />} />
       <Route path="/getting-started" element={<GettingStarted />} /><Route path="/api" element={<ApiReference />} /><Route path="/features" element={<FeatureCoverage />} /><Route path="/playground" element={<Playground />} />
-      <Route path="/releases" element={<Releases />} /><Route path="/releases/:version" element={<ReleasePage />} /><Route path="/integrations" element={<Integrations />} /><Route path="/theming" element={<Theming />} />
+      <Route path="/releases" element={<Releases />} /><Route path="/releases/:version" element={<ReleasePage />} /><Route path="/integrations" element={<Integrations />} /><Route path="/theming" element={<Theming />} /><Route path="/accessibility" element={<Accessibility />} />
       <Route path="/themes" element={<ThemeBuilder />} /><Route path="/performance" element={<Performance />} /><Route path="/examples/:id" element={<ExamplePage />} /><Route path="*" element={<NotFound />} /></Routes>
       <footer className="footer"><span>React Tablio, MIT licensed</span>
         <nav aria-label="Footer"><Link to="/docs">Documentation</Link><Link to="/showcase">Themed tables</Link><Link to="/releases">Release notes</Link><a href={repo} target="_blank" rel="noreferrer">GitHub</a></nav></footer>

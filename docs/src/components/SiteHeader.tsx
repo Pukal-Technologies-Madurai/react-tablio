@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { cleanPath } from '../seo';
 import { ChevronsUpDown, Github, Grid2X2, Moon, Search, Sun } from 'lucide-react';
 import { sitePages } from '../navigation';
 import { toggleTheme, useTheme } from '../theme';
@@ -8,7 +9,7 @@ import { packageVersion } from '../version';
 export const repo = 'https://github.com/Pukal-Technologies-Madurai/react-tablio';
 
 export default function SiteHeader({ menuButton, searchTrigger, onSearch }: { menuButton: ReactNode; searchTrigger: Ref<HTMLButtonElement>; onSearch: () => void }) {
-  const theme = useTheme(), { pathname } = useLocation();
+  const theme = useTheme(), pathname = cleanPath(useLocation().pathname);
   return <header className="topbar glass">
     {menuButton}
     <Link to="/" className="brand" aria-label="React Tablio home"><span className="brand-icon"><Grid2X2 size={20} strokeWidth={2.5} /></span><span>Tablio</span></Link>

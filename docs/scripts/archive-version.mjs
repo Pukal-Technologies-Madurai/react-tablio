@@ -38,10 +38,11 @@ try {
   const installed = join(docs, 'node_modules/@tablio/react');
   if (lstatSync(installed).isSymbolicLink() || JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8')).version !== version) throw new Error('The npm package was not installed');
   run('npx vite build --base ./', docs);
+  // Search engines should show the current docs, so archives ask not to be listed.
   // An archive never contains the older archives.
   rmSync(join(docs, 'dist/v'), {recursive: true, force: true});
   const page = join(docs, 'dist/index.html'), html = readFileSync(page, 'utf8');
-  writeFileSync(page, html.replace('</body>', `  <script src="../archive.js" data-version="${version}"></script>\n  </body>`));
+  writeFileSync(page, html.replace('</head>', '  <meta name="robots" content="noindex" />\n  </head>').replace('</body>', `  <script src="../archive.js" data-version="${version}"></script>\n  </body>`));
   const target = join(root, 'docs/public/v', version);
   if (existsSync(target)) rmSync(target, {recursive: true});
   cpSync(join(docs, 'dist'), target, {recursive: true});

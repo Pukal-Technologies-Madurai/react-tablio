@@ -13,6 +13,7 @@
   "@tablio/react/formatting": 4096,
   "@tablio/react/headless": 10240,
   "@tablio/react/plugins": 1536,
+  "@tablio/react/locales": 12288,
   "@tablio/react/themes": 1536,
   "@tablio/react/style.css": 4608
 }

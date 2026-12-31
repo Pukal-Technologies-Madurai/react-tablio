@@ -1,8 +1,8 @@
 # Feature contracts and release readiness
 
-Version 0.7.0 implements **55 of 64 tracked contracts (85.9%)** in [feature-coverage.json](feature-coverage.json). Five contracts are partial and four are missing. Partial features receive zero credit. The denominator is a provisional product checklist inspired by the public AG Grid and Material React Table documentation, not an exhaustive or weighted AG Grid comparison. Feature presence does not establish quality, compatibility or performance parity.
+Version 0.8.0 implements **56 of 64 tracked contracts (87.5%)** in [feature-coverage.json](feature-coverage.json). Five contracts are partial and three are missing. Partial features receive zero credit. The denominator is a provisional product checklist inspired by the public AG Grid and Material React Table documentation, not an exhaustive or weighted AG Grid comparison. Feature presence does not establish quality, compatibility or performance parity.
 
-The package uses its own API and implementation. The inventory records evidence files and scope limits. [RESEARCH.md](RESEARCH.md) records checks executed on this checkout. The [docs/](docs/) app has 36 live examples and a feature coverage page; each View code tab imports the source used by the running demo.
+The package uses its own API and implementation. The inventory records evidence files and scope limits. [RESEARCH.md](RESEARCH.md) records checks executed on this checkout. The [docs/](docs/) app has 38 live examples and a feature coverage page; each View code tab imports the source used by the running demo.
 
 ## Built-in controls
 
@@ -21,7 +21,7 @@ Use stable column definitions and callbacks in production. `showQuickFilter` req
 
 Selection defaults to multiple eligible rows. `selectAllMode` accepts `all`, `filtered` or `page`; mixed selections expose an indeterminate checkbox. Selection is stored by stable ID across pages. Remote mode does not offer select-all across unloaded rows. `selectedIds` makes selection controlled; use `onSelectionChange` to commit updates.
 
-Density presets are compact (28px), comfortable (36px) and spacious (48px). An explicit `rowHeight` takes precedence. Full screen is CSS full-viewport mode with Escape exit. The host should avoid transformed/contained ancestors that establish fixed-position containing blocks. Interface string overrides are supported; bundled translations and right-to-left layout are not.
+Density presets are compact (28px), comfortable (36px) and spacious (48px). An explicit `rowHeight` takes precedence. Full screen is CSS full-viewport mode with Escape exit. The host should avoid transformed/contained ancestors that establish fixed-position containing blocks. `locale` sets the interface language, number format and direction; seven languages are in `@tablio/react/locales`, and `localeText` changes single strings. The grid follows a right-to-left page unless `direction` says otherwise.
 
 ## Editing and history
 
@@ -142,9 +142,9 @@ See [examples/advanced.tsx](examples/advanced.tsx) for a strictly typechecked co
 
 ## Remaining work
 
-Missing contracts are row/column spans, disjoint ranges, integrated chart authoring and RTL.
+Missing contracts are row/column spans, disjoint ranges and integrated chart authoring.
 
-Partial contracts are spreadsheet formula workflows, comprehensive accessibility, touch-first interactions, full-row editing (batch editing is implemented) and styled Excel export (typed export and import are implemented). These limitations must remain visible in release notes; they are not covered by the 85.9% score.
+Partial contracts are spreadsheet formula workflows, comprehensive accessibility, touch-first interactions, full-row editing (batch editing is implemented) and styled Excel export (typed export and import are implemented). These limitations must remain visible in release notes; they are not covered by the 87.5% score.
 
 ## Release gate
 

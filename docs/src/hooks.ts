@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-export const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+export const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /** True while the element is on screen, or from then on with `once`. Browsers without the API count as visible. */
 export function useInView<T extends Element>({ once = false, margin = '0px' } = {}) {

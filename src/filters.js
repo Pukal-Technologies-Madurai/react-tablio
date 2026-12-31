@@ -81,8 +81,8 @@ const updateNode = (node, key, change) => node.key === key ? change(node)
  * Edits a filter expression visually. `onChange` receives an expression for the grid's
  * `filterExpression` prop, or null. Unfinished conditions are left out, so it is always valid.
  */
-export function FilterBuilder({columns, value, onChange, localeText, maxDepth = 3, theme = 'light', colors, className = ''}) {
-  const locale = {...defaultFilterLocale, ...localeText};
+export function FilterBuilder({columns, value, onChange, locale: language, localeText, direction = language?.direction, maxDepth = 3, theme = 'light', colors, className = ''}) {
+  const locale = {...defaultFilterLocale, ...language?.filters, ...localeText};
   const filterable = columns.filter(column => column.filterable !== false);
   const [draft, setDraft] = useState(() => rootDraft(value));
   const emitted = useRef(value ?? null), root = useRef(null), focusKey = useRef(null);
@@ -151,5 +151,5 @@ export function FilterBuilder({columns, value, onChange, localeText, maxDepth = 
       group.items.length ? group.items.map(item => item.group ? renderGroup(item, group, depth + 1) : renderRule(item, group))
         : !parent && h('p', {className: 'pg-filter-empty'}, locale.empty));
   };
-  return h('div', {ref: root, className: `pg-filter-builder pg-theme-${theme}${className ? ` ${className}` : ''}`, style: colorStyle(colors, theme)}, renderGroup(draft, null, 1));
+  return h('div', {ref: root, dir: direction, className: `pg-filter-builder pg-theme-${theme}${className ? ` ${className}` : ''}`, style: colorStyle(colors, theme)}, renderGroup(draft, null, 1));
 }

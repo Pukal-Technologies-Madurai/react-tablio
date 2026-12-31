@@ -16,15 +16,18 @@ function contentOf({grid, entry, index, item, value, rowId, rowPinned, isEditing
     onPointerDown: event => grid.startRowDrag(event, entry)}, h('span', {'aria-hidden': true}, '⠿'));
   if (column.id === '__pg_row_number') return (entry.dataIndex ?? index + grid.pageOffset) + 1;
   if (entry.type === 'group' && item.index === grid.firstDataIndex) return h('button', {
-    type: 'button', tabIndex: -1, className: 'pg-group-toggle', style: {paddingLeft: 8 + entry.depth * 16},
+    type: 'button', tabIndex: -1, className: 'pg-group-toggle', style: {[grid.rtl ? 'paddingRight' : 'paddingLeft']: 8 + entry.depth * 16},
     'aria-expanded': isExpanded(entry), onClick: toggle,
-  }, h('span', {className: 'pg-chevron', 'aria-hidden': true}, '▸'), ' ', String(entry.key ?? '(empty)'), ` (${entry.rowCount})`);
+  }, h('span', {className: 'pg-chevron', 'aria-hidden': true}, '▸'), ' ', String(entry.key ?? locale.emptyGroup), ` (${entry.rowCount})`);
   if (isEditing) return h(InlineEditor, {
     key: `${entry.id}:${column.id}`, row: entry.row, rowId, column, value, component: column.renderEditor ? undefined : grid.editors[column.editor], onError: grid.onEditError, locale,
     // Near the bottom edge the message would be clipped, so it opens upwards.
     messageAbove: grid.rowOffset(index) - grid.scroll.top > grid.bodyHeight / 2,
     onPendingChange: pending => {grid.validationPending.current = pending;},
-    onCommit: (next, refocus) => {grid.onCellEdit({id: editing.id, row: entry.row, columnId: column.id, value: next}); grid.setEditing(null); if (refocus) grid.pendingFocus.current = true;},
+    onCommit: (next, refocus) => {grid.onCellEdit({id: editing.id, row: entry.row, columnId: column.id, value: next}); grid.setEditing(null);
+      // Tab saves and moves on, like in a spreadsheet.
+      const step = {next: 1, previous: -1}[refocus];
+      if (refocus && !(step && grid.stepCell(index, item.index, step))) grid.pendingFocus.current = true;},
     onCancel: () => {grid.setEditing(null); grid.pendingFocus.current = true;},
   });
   return cellContent(column, entry.type === 'group' ? undefined : entry.row, value, {rowId, ...(rowPinned && {rowPinned})});
@@ -46,7 +49,7 @@ export function renderCell({grid, entry, index, item, height}) {
   const toggle = () => {grid.toggleGroup(entry.id); grid.pendingFocus.current = position; grid.setFocus(position);};
   let content = contentOf({grid, entry, index, item, value, rowId, rowPinned, isEditing, toggle});
   if ((grid.treeParentId || entry.treeChildren !== undefined) && entry.type === 'row' && item.index === grid.firstDataIndex) {
-    content = h('div', {className: 'pg-tree-cell', style: {paddingLeft: entry.depth * 16}},
+    content = h('div', {className: 'pg-tree-cell', style: {[grid.rtl ? 'paddingRight' : 'paddingLeft']: entry.depth * 16}},
       entry.treeChildren ? h('button', {type: 'button', tabIndex: -1, className: 'pg-group-toggle pg-tree-toggle',
         'aria-label': isExpanded(entry) ? locale.collapseRow : locale.expandRow, 'aria-expanded': isExpanded(entry), onClick: toggle,
       }, h('span', {className: 'pg-chevron', 'aria-hidden': true}, '▸')) : h('span', {className: 'pg-tree-toggle'}),
@@ -74,11 +77,11 @@ export function renderCell({grid, entry, index, item, height}) {
     onDoubleClick: event => {if (!isInteractive(event)) grid.beginEdit(entry, column);},
     onContextMenu: event => {if (hasData) grid.onCellContextMenu?.({row: entry.row, rowId, columnId: column.id, value, event, ...pinnedInfo});},
   }, first && grid.selectionEnabled && h('input', {
-    type: 'checkbox', className: 'pg-select', checked: selectedIds.has(entry.id),
+    type: 'checkbox', className: 'pg-select', tabIndex: grid.tabNavigation === 'exit' ? -1 : undefined, checked: selectedIds.has(entry.id),
     disabled: !grid.isRowSelectable(entry.row), 'aria-label': `${locale.selectRow} ${entry.id}`,
     onChange: () => grid.selectRow(entry), onDoubleClick: event => event.stopPropagation(),
   }), first && grid.renderDetailPanel && h('button', {
-    className: 'pg-detail-toggle', type: 'button', 'aria-expanded': expandedDetails.has(entry.id),
+    className: 'pg-detail-toggle', type: 'button', tabIndex: grid.tabNavigation === 'exit' ? -1 : undefined, 'aria-keyshortcuts': 'Alt+Enter', 'aria-expanded': expandedDetails.has(entry.id),
     'aria-label': `${expandedDetails.has(entry.id) ? locale.collapse : locale.expand} ${entry.id}`,
     onClick: () => grid.toggleDetails(entry.id),
   }, expandedDetails.has(entry.id) ? '−' : '+'), content,

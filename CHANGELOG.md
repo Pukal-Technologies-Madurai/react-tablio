@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0: Accessibility and languages
+
+- Right to left: the whole grid turns around with `direction="rtl"`, with an Arabic or Hebrew `locale`, or when the page is right to left. Arrow keys, dragging, resizing, menus and pinned columns follow what people see. `pinned: 'left'` means the start edge there.
+- Languages: the new `@tablio/react/locales` has Arabic, German, Spanish, French, Hebrew, Hindi and Tamil for the new `locale` prop of `DataGrid` and `FilterBuilder`. A locale can hold whole sentences with plural forms, and sets the number format of the toolbar and paging bar. The translations still need a review by native speakers.
+- Keyboard: Tab in an editor saves and moves to the next cell. Ctrl/Cmd+A selects all rows, Alt+Enter opens details, and Up from the first row goes to the header.
+- `tabNavigation="exit"` lets Tab leave the grid instead of going through every cell.
+- Screen readers: changed sorting and opened or closed details are now announced. More texts can be translated, such as the default name of the grid.
+- New documentation: an accessibility and languages guide, two examples, and a checklist for testing by hand in `ACCESSIBILITY.md`.
+- The documentation site has real page addresses, a sitemap and a description for every page, so search engines can find it. Old links with `#` still work.
+
+Not done: nobody has tested the grid with NVDA, VoiceOver or TalkBack, or on a physical phone.
+
+**Changed behavior:** before, Tab in an editor was left to the browser, and Up in the first row did nothing. On a page that is right to left, grids now turn around too; pass `direction="ltr"` to keep the old layout. The first-row and Tab changes need no code.
+
 ## 0.7.0: Advanced data
 
 For applications whose data stays on a server. Existing code keeps working.

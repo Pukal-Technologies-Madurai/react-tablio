@@ -39,6 +39,12 @@ A second single-run observation on Node 24.24.0 measured about 2,336 ms for a mi
 
 The 100,000-row scenario checks deep scrolling, sorting, fewer than 40 mounted rows and no captured page errors. Axe scans reject serious/critical violations in built-in controls, open column menus, dark mode and expanded details. These checks do not establish frame-time budgets, memory limits, touch-device behavior, full WCAG conformance or manual screen-reader acceptance.
 
+## Checks for 0.8.0
+
+On 2026-12-31, on Windows 11 with Node 24.24.0: 228 library tests and strict typechecking passed, and fresh React 18.3.1 and 19.3.1 consumers of the packed tarball each passed the same 228 tests and SSR/subpath imports. The browser suite passed 44 scenarios in Edge, and 86 in Firefox and WebKit with 2 skipped (emulated touch is Chromium only). They include right-to-left geometry, dragging, resizing, filling and menus, and axe scans of an Arabic grid in five themes. The docs app passed 47 integration tests and 74 browser scenarios, which now include axe scans of nine pages in light and dark. One scan failed first: a link inside a note was marked by color only, and is now underlined. The docs were also built from a clean copy with only their own packages, as the deployment does.
+
+No person tested this version with a screen reader or on a phone. [ACCESSIBILITY.md](ACCESSIBILITY.md) lists the open checks. The translations were written by an AI assistant and not reviewed by native speakers.
+
 ## App Menu trial
 
 The grid's checklist, code and tests were all written by AI assistants, so a real screen was used as an outside check. An ERP menu-management screen was rebuilt with made-up data in a separate React 18 app that installs the packed tarball. The data is a tree five levels deep, saves are delayed, and every save replaces all rows. Problems found in the grid, all fixed with a test that failed first:

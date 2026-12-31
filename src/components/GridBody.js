@@ -10,7 +10,7 @@ export function renderPinnedRows({grid, section}) {
   const firstIndex = top ? grid.firstRow : grid.count;
   const firstAriaIndex = grid.headerRowCount + 1 + (top ? 0 : grid.topCount + grid.dataRowTotal);
   return h('div', {role: 'rowgroup', className: `pg-pinned-rows pg-pinned-${section}`, style: {height: grid.pinnedHeight(rows.length)}},
-    h('div', {role: 'presentation', style: {position: 'relative', width: grid.layout.width, transform: `translateX(${-grid.scroll.left}px)`}},
+    h('div', {role: 'presentation', style: {position: 'relative', width: grid.layout.width, transform: `translateX(${grid.rtl ? grid.scroll.left : -grid.scroll.left}px)`}},
       rows.map((row, offset) => {
         const entry = grid.pinnedEntry(section, row);
         return renderRow({key: entry.id, grid, entry, index: firstIndex + offset, top: offset * grid.rowHeight, ariaRowIndex: firstAriaIndex + offset});

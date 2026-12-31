@@ -36,8 +36,9 @@ export function Popup({open, anchor, token, onClose, className, children, ...pro
       const below = height - box.bottom - 12, above = box.top - 12;
       element.style.maxHeight = 'none';
       const up = element.offsetHeight > below && above > below;
-      // Align with the opener's right edge when its left side leaves too little room.
-      const left = box.left + element.offsetWidth > width - 8 ? box.right - element.offsetWidth : box.left;
+      // Start at the opener's start edge, or at its other edge when that leaves too little room.
+      const fromRight = box.right - element.offsetWidth, rtl = window.getComputedStyle(element).direction === 'rtl';
+      const left = rtl ? (fromRight < 8 ? box.left : fromRight) : box.left + element.offsetWidth > width - 8 ? fromRight : box.left;
       Object.assign(element.style, {maxHeight: `${Math.max(120, up ? above : below)}px`,
         left: `${Math.max(8, Math.min(left, width - element.offsetWidth - 8))}px`,
         top: up ? 'auto' : `${box.bottom + 4}px`, bottom: up ? `${height - box.top + 4}px` : 'auto',

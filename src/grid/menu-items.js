@@ -6,6 +6,8 @@ export function columnMenuItems(grid) {
   const {aggregations, changeColumn, columnFilters, columnState, columns, displayColumns, groupBy, layout, locale, setSort, sort} = grid;
   const item = layout.items.find(entry => entry.column.id === grid.columnMenu.id), column = item?.column;
   if (!column) return EMPTY;
+  // `left` means the start edge. The menu names the side people see.
+  const [startSide, endSide] = grid.rtl ? ['Right', 'Left'] : ['Left', 'Right'];
   const {id} = column, name = column.header ?? id, rule = sort.find(entry => entry.id === id);
   const neighbour = step => {const other = layout.items[item.index + step]; return other && !other.column.internal && (other.column.pinned ?? null) === (column.pinned ?? null) ? other.column.id : null;};
   const pin = (side, label, icon) => ({key: `pin-${side}`, label, icon, checked: column.pinned === side, onSelect: () => changeColumn(id, {pinned: column.pinned === side ? null : side})});
@@ -26,10 +28,10 @@ export function columnMenuItems(grid) {
       {key: 'summary', label: aggregations?.[id] ? `${locale.summary}: ${locale[aggregations[id]] ?? aggregations[id]}` : locale.summary, icon: 'sum',
         items: [...(numeric ? ['sum', 'avg', 'min', 'max'] : []), 'count', undefined].map(summary)}] : []),
     null,
-    pin('left', locale.pinLeft, 'pinLeft'), pin('right', locale.pinRight, 'pinRight'),
+    pin('left', locale[`pin${startSide}`], `pin${startSide}`), pin('right', locale[`pin${endSide}`], `pin${endSide}`),
     ...(column.pinned ? [{key: 'unpin', label: locale.unpin, icon: 'clear', onSelect: () => changeColumn(id, {pinned: null})}] : []),
     null,
-    move(-1, locale.moveLeft, 'left'), move(1, locale.moveRight, 'right'),
+    move(-1, locale[`move${startSide}`], startSide.toLowerCase()), move(1, locale[`move${endSide}`], endSide.toLowerCase()),
     null,
     ...(column.resizable === false ? [] : [{key: 'size', label: locale.autoSizeColumn, icon: 'size', onSelect: () => grid.autoSizeColumns([id])}]),
     {key: 'hide', label: locale.hideColumn, icon: 'hide', disabled: displayColumns.filter(entry => !entry.internal).length < 2, onSelect: () => changeColumn(id, {hidden: true})},

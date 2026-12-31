@@ -2,6 +2,7 @@ import type {GridColors, GridColorSchemes} from './colors.js';
 import type {ReactNode, ReactElement, MutableRefObject, MouseEvent, KeyboardEvent, CSSProperties, ComponentType} from 'react';
 import type {Column, ModelOptions, RowTransaction, Sort} from './core.js';
 import type {Aggregation, ColumnState, FilterExpression, PivotColumn, PivotValue, PivotResultRow} from './models.js';
+import type {FilterLocaleText} from './filters.js';
 import type {BlockDatasource, DetailLoader, LevelDatasource, PivotDatasource} from './datasource.js';
 export * from './core.js';
 export * from './models.js';
@@ -121,6 +122,26 @@ export interface GridLocaleText {
   reorderColumn: string; columnMoved: string; back: string;
   groupBy: string; ungroup: string; dropToGroup: string; summary: string; none: string;
   sum: string; avg: string; min: string; max: string; count: string;
+  /** Default accessible names of the grid and its paging bar. */
+  grid: string; pagination: string;
+  /** Shown for a group whose value is empty. */
+  emptyGroup: string;
+  /** Announced to screen readers after the column name. */
+  sortedAscending: string; sortedDescending: string;
+  sortCleared: string; detailsOpened: string; detailsClosed: string;
+  /** Whole sentences, for languages where a number and one word are not enough: `{count}`, or `{page}` and `{pages}`. */
+  rowCount?: LocaleTemplate; selectedCount?: LocaleTemplate; pageStatus?: string;
+}
+/** Text with placeholders, or one text per plural form of `Intl.PluralRules`. */
+export type LocaleTemplate = string | ({other: string} & Partial<Record<'zero' | 'one' | 'two' | 'few' | 'many', string>>);
+/** An interface language. Ready-made ones are in `@tablio/react/locales`. */
+export interface GridLocale {
+  /** BCP 47 tag, such as `de` or `pt-BR`. Formats the numbers of the toolbar and paging bar. */
+  code: string;
+  direction?: 'ltr' | 'rtl';
+  grid?: Partial<GridLocaleText>;
+  /** Used by FilterBuilder. */
+  filters?: Partial<FilterLocaleText>;
 }
 export const defaultLocale: Readonly<GridLocaleText>;
 export interface GridCellEvent<T> {row: T; rowId: string | number; columnId: string; value: unknown; event: MouseEvent; rowPinned?: RowPinnedSection}
@@ -237,7 +258,14 @@ export interface DataGridProps<T> extends ModelOptions<T> {
   onDensityChange?: (density: GridDensity) => void;
   showDensitySelector?: boolean;
   enableFullscreen?: boolean;
+  /** Interface language, text direction and number format. */
+  locale?: GridLocale;
+  /** Changes single strings. Wins over `locale`. */
   localeText?: Partial<GridLocaleText>;
+  /** Default: the direction of `locale`, or else of the page. In RTL, `pinned: 'left'` means the start edge, on the right. */
+  direction?: 'ltr' | 'rtl';
+  /** What Tab does in a cell. `cells` (default) moves through all cells; `exit` leaves the grid, and arrow keys move between cells. */
+  tabNavigation?: 'cells' | 'exit';
   /** A built-in theme, `auto` to follow the operating system, or the name of a theme from `/themes`. */
   theme?: GridTheme;
   /**

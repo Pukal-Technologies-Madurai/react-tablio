@@ -55,7 +55,7 @@ export default function Landing() {
     <p className="edition"><Link to={`/releases/${packageVersion}`}><strong>Version {packageVersion}</strong> {docsVersions[0].title}</Link><span>React 18 and 19</span><span>TypeScript included</span><span>Free, MIT licensed</span></p>
     <ColumnHeadline />
     <div className="lead">
-      <p>Tablio is a data grid for React. It sorts, filters, groups, edits and exports, and it takes on the look of your product. This paper is printed with it: every table below is live.</p>
+      <p>React Tablio is a free data grid for React. It sorts, filters, groups, edits and exports, and it takes on the look of your product. This paper is printed with it: every table below is live.</p>
       <div className="lead-actions"><div><Link className="button primary" to="/getting-started">Get started</Link><Link className="button secondary" to="/showcase">See themed tables</Link></div>
         <CodeBlock compact language="bash" title="Terminal" code={`npm install ${packageName}`} /></div>
     </div>

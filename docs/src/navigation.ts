@@ -1,6 +1,6 @@
 import {
-  BarChart3, Blocks, BookOpen, Bookmark, Boxes, CalendarClock, CheckCheck, CloudDownload, Code2, Columns3, Cpu, FileSpreadsheet, Filter, FolderTree, Gauge, Grid3x3, GripVertical, Group,
-  History, Infinity as InfinityIcon, LayoutPanelTop, Layers3, ListChecks, ListFilter, ListTree, type LucideIcon, Moon, Network, Paintbrush, Palette, PanelBottomOpen, PencilLine, Plug, Puzzle, Radio, ReceiptText, Rows3,
+  Accessibility, BarChart3, Blocks, BookOpen, Bookmark, Boxes, CalendarClock, CheckCheck, CloudDownload, Code2, Columns3, Cpu, FileSpreadsheet, Filter, FolderTree, Gauge, Grid3x3, GripVertical, Group,
+  History, Infinity as InfinityIcon, Keyboard, Languages, LayoutPanelTop, Layers3, ListChecks, ListFilter, ListTree, type LucideIcon, Moon, Network, Paintbrush, Palette, PanelBottomOpen, PencilLine, Plug, Puzzle, Radio, ReceiptText, Rows3,
   Save, SlidersHorizontal, SquareMousePointer, Table2, Terminal, Undo2, Wand2, Zap,
 } from 'lucide-react';
 import { examples } from './examples/registry';
@@ -68,6 +68,11 @@ export const categories: Category[] = [
     example('models', FolderTree, 'group', 'Trees, pivots and calculated cells.'),
     example('charts', BarChart3, 'bars', 'Click a bar to filter the grid.'),
     example('excel-print', FileSpreadsheet, 'export', 'Excel files, print and PDF.'),
+  ] },
+  { id: 'everyone', title: 'For everyone', text: 'Keyboard, screen readers and languages.', pages: [
+    { to: '/accessibility', title: 'Accessibility & languages', text: 'Keyboard, screen readers, translations and RTL.', icon: Accessibility, preview: 'check', isNew: true },
+    example('keyboard', Keyboard, 'edit', 'Edit a whole table without a mouse.'),
+    example('localization', Languages, 'columns', 'Eight languages, two right to left.'),
   ] },
   { id: 'extend', title: 'Extend', text: 'Build on the parts underneath.', pages: [
     example('headless', Code2, 'code', 'The engine, with your own markup.'),

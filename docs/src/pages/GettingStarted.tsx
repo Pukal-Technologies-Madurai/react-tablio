@@ -75,7 +75,7 @@ export default function GettingStarted() {
   return <article>
     <div className="breadcrumb"><Link to="/docs">Documentation</Link><span>/</span><strong>Getting started</strong></div>
     <header className="page-heading"><div className="eyebrow">The essentials</div><h1>Start with a few rows.</h1><p>Install the package, import one stylesheet, and render your first grid.</p></header>
-    {releaseLabel !== 'stable' && <aside className="info-callout"><Info size={21} /><div><strong>Version {packageVersion} is a {releaseLabel} release.</strong><p>The API can still change before 1.0. It has not been tested with screen readers or on physical touch devices.</p></div></aside>}
+    {releaseLabel !== 'stable' && <aside className="info-callout"><Info size={21} /><div><strong>Version {packageVersion} is a {releaseLabel} release.</strong><p>The API can still change before 1.0. It has not been tested by hand with screen readers or on physical touch devices. <Link to="/accessibility">See what is tested</Link>.</p></div></aside>}
     <section className="doc-section" id="install"><h2>Install</h2><p>You need a React 18 or 19 app. TypeScript types are included.</p>
       <CodeBlock compact language="bash" title="npm" code={`npm install ${target}`} />
       <CodeBlock compact language="bash" title="pnpm" code={`pnpm add ${target}`} />

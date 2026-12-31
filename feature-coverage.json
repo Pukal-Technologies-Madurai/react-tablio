@@ -47,7 +47,7 @@
     {"id":"csv","name":"CSV export, quoting, selected rows and formula protection","status":"implemented","evidence":"test/release-features.test.js"},
     {"id":"appearance","name":"Light/dark themes, brand colors and density presets","status":"implemented","evidence":"test/colors.test.js","limits":"Six built-in theme options, a colors prop with light and dark sets, ready-made palettes, and a theme builder in the docs. Contrast of your own colors is not checked."},
     {"id":"fullscreen","name":"Full-viewport grid mode with Escape exit","status":"implemented","evidence":"browser-tests/grid.spec.mjs"},
-    {"id":"localization","name":"Override built-in interface strings","status":"implemented","evidence":"test/release-features.test.js","limits":"No bundled translation catalog or RTL layout."},
+    {"id":"localization","name":"Override built-in interface strings","status":"implemented","evidence":"test/release-features.test.js","limits":"Seven bundled languages, not yet reviewed by native speakers."},
     {"id":"state","name":"View-state capture and validated restore","status":"implemented","evidence":"test/release-features.test.js","limits":"Excludes executable callbacks, data, scroll position and cell ranges."},
     {"id":"details-actions","name":"Virtualized client detail panels and row-action renderers","status":"implemented","evidence":"browser-tests/grid.spec.mjs","limits":"Fixed detail height."},
     {"id":"customization","name":"Toolbar renderer, row/cell events and styling hooks","status":"implemented","evidence":"browser-tests/grid.spec.mjs"},
@@ -73,7 +73,7 @@
     {"id":"excel","name":"Styled Excel import/export","status":"partial","limits":"Typed .xlsx export and validated import. No export of cell colors, groups, formulas or several sheets."},
     {"id":"pdf","name":"PDF export and print layout","status":"implemented","evidence":"browser-tests/business.spec.mjs","limits":"Print layout with every row. PDFs are saved from the browser's print dialog; there is no direct PDF file API."},
     {"id":"chart-authoring","name":"Integrated multi-series chart authoring and range selection","status":"missing"},
-    {"id":"rtl","name":"Right-to-left layout and keyboard semantics","status":"missing"},
+    {"id":"rtl","name":"Right-to-left layout and keyboard semantics","status":"implemented","evidence":"browser-tests/accessibility.spec.mjs","limits":"Without a direction or locale, server-rendered grids turn around only after mounting. Charts stay left to right."},
     {"id":"row-drag","name":"Row drag ordering and managed movement","status":"implemented","evidence":"browser-tests/business.spec.mjs","limits":"Within one grid, in unsorted and ungrouped client data. No dragging between grids or into trees."}
   ]
 }

@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import CodeBlock from '../components/CodeBlock';
 import ExamplePreview from '../components/ExamplePreview';
@@ -42,7 +41,6 @@ function ReleaseExamples({ version }: { version: string }) {
 export function ReleasePage() {
   const { version } = useParams();
   const release = releases.find(item => item.version === version), published = findVersion(version ?? '');
-  useEffect(() => { if (release) document.title = `v${release.version} release notes · React Tablio`; }, [release]);
   if (!release) return <NotFound />;
   const live = release.version === packageVersion ? examples.filter(item => published?.examples.includes(item.id)) : [];
   return <article>

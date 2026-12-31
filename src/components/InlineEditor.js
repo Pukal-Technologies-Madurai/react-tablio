@@ -10,7 +10,9 @@ export function InlineEditor({row, rowId, column, component, value, onCommit, on
   const custom = !!(component || column.renderEditor);
   const session = useEditDraft({value, raw: !!component, row, column, onError, onPendingChange,
     // A blur commit must not pull focus back from wherever the user went.
-    onCommit: (next, refocus, delayed) => onCommit(next, delayed ? focusInside.current || !!wrapper.current?.contains(document.activeElement) : refocus)});
+    // `refocus` is true for the edited cell, or 'next' / 'previous' after Tab.
+    onCommit: (next, refocus, delayed) => onCommit(next, !delayed ? refocus
+      : (focusInside.current || !!wrapper.current?.contains(document.activeElement)) && (refocus || true))});
   const {draft, error, validating} = session;
   useEffect(() => {mounted.current = true; return () => {mounted.current = false;};}, []);
   const cancel = () => {session.cancel(); onCancel();};
@@ -49,6 +51,7 @@ export function InlineEditor({row, rowId, column, component, value, onCommit, on
       onKeyDown: event => {
         event.stopPropagation();
         if (event.key === 'Enter') {event.preventDefault(); session.commit(true);}
+        if (event.key === 'Tab' && !event.ctrlKey && !event.metaKey && !event.altKey) {event.preventDefault(); session.commit(event.shiftKey ? 'previous' : 'next');}
         if (event.key === 'Escape') cancel();
       },
     };

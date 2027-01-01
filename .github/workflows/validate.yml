@@ -20,6 +20,7 @@ jobs:
       - run: npm install --no-save react@${{ matrix.react }} react-dom@${{ matrix.react }}
       - run: npm test
       - run: npm run typecheck
+      - run: npm run api:check
       - run: npm pack --dry-run
   browser:
     runs-on: ubuntu-latest

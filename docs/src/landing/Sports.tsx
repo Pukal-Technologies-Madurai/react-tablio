@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DataGrid, type GridApi, type GridColumn } from '@tablio/react';
 import { useInView } from '../hooks';
+import Choices from '../components/Choices';
 import { useGridLook } from './look';
 
 type Team = { team: string; points: number; goals: number; conceded: number };
@@ -18,16 +19,17 @@ export default function Sports() {
   const [ref, seen] = useInView<HTMLDivElement>({ once: true, margin: '-25% 0px' });
   const api = useRef<GridApi | null>(null);
   const [order, setOrder] = useState<string>('conceded');
-  const [byHand, setByHand] = useState(false);
+  // Not state: a click in the same moment as the arrival has to count at once.
+  const byHand = useRef(false);
   function sortBy(id: string) {
     const [, , direction] = orders.find(item => item[0] === id)!;
     if (api.current) api.current.restoreState({ ...api.current.getState(), sort: [{ id, direction }] });
     setOrder(id);
   }
   // The league puts itself in order when it comes into view.
-  useEffect(() => { if (seen && !byHand) sortBy('points'); }, [seen]);
+  useEffect(() => { if (seen && !byHand.current) sortBy('points'); }, [seen]);
   return <div ref={ref} className="live rows-glide">
-    <div className="chips" role="group" aria-label="Order the league">{orders.map(([id, label]) => <button key={id} aria-pressed={order === id} onClick={() => { setByHand(true); sortBy(id); }}>{label}</button>)}</div>
+    <Choices label="Order the league" value={order as typeof orders[number][0]} options={orders.map(([id, label]) => [id, label] as const)} onChange={id => { byHand.current = true; sortBy(id); }} />
     <DataGrid rows={rows} columns={columns} getRowId={row => row.team} height={310} rowHeight={44} apiRef={api} initialState={{ sort: [{ id: 'conceded', direction: 'asc' }] }}
       onSortChange={sort => setOrder(sort.length === 1 ? sort[0].id : '')} ariaLabel="League" {...useGridLook()} />
   </div>;

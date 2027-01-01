@@ -495,7 +495,7 @@ Version 0.6.0, measured in headless Chromium on an AMD Ryzen 7 7435HS laptop, me
 
 - 1,000 columns mount in 90 ms and scroll horizontally at 60 FPS (column virtualization).
 - 10,000 live row updates per second keep 60 FPS.
-- The main entry point is **38.1 KB gzip** in 0.8.0 (`npm run size`).
+- The main entry point is **38.1 KB gzip** in 0.9.0 (`npm run size`).
 - CI fails a pull request that misses a budget: 10K-row render < 200 ms, scrolling ≥ 55 FPS, edit commit < 50 ms.
 
 Numbers on your hardware will differ. Run `npm run benchmark:browser` to measure them. No comparisons with other grids are published yet.
@@ -510,7 +510,7 @@ Numbers on your hardware will differ. Run `npm run benchmark:browser` to measure
 | Remote block loading | Included | You build it | Server-side row model in Enterprise | You build it |
 | Web Worker processing | Included | — | — | — |
 | Built-in charts | Opt-in SVG charts | — | Integrated charts in Enterprise | — |
-| Maturity | Beta (0.x) | Mature | Mature | Mature |
+| Maturity | Release candidate (0.9) | Mature | Mature | Mature |
 
 This compares approach and packaging, not speed. Tablio is younger and smaller than these projects; pick it if you want an MIT grid with grouping, pivots, remote loading and workers in one package. See [RESEARCH.md](RESEARCH.md) for exactly what is and isn't supported.
 
@@ -528,7 +528,7 @@ Touch interactions are tested with emulated touch in Chromium only.
 
 ## Known limitations
 
-Tablio is pre-1.0, and the API can still change before 1.0.
+Tablio 0.9 is the release candidate for 1.0. The API is complete and only changes if testing finds a serious problem.
 
 - **Screen readers:** roles, names and keyboard use are tested automatically, but nobody has yet tested the grid with NVDA, VoiceOver or TalkBack. [ACCESSIBILITY.md](ACCESSIBILITY.md) lists the checks to do.
 - **Translations:** the seven languages have not been reviewed by native speakers.
@@ -550,7 +550,8 @@ Tablio is heading for a stable 1.0. Upcoming releases focus on:
 - **0.6.0 — Architecture:** headless hooks, plugins, custom rendering, reusable editors, and examples for Next.js, Tailwind CSS and shadcn/ui.
 - **0.7.0 — Advanced data:** trees, groups, pivots and details from the server, live WebSocket updates, optimistic editing with rollback, and a better cache.
 - **0.8.0 — Accessibility and languages:** right-to-left layout, seven languages, keyboard improvements and an accessibility guide.
-- **0.9.0 and later:** release candidate, and testing by hand with screen readers and phones.
+- **0.9.0 — Release candidate:** the public API written down and checked, tests of every release since 0.2 run against the new code, installation tests in six projects, an upgrade guide and complete example pages.
+- **1.0.0:** testing by hand with screen readers and phones, then the stable release.
 
 [ROADMAP.md](ROADMAP.md) has the detailed priorities and release acceptance criteria. [feature-coverage.json](feature-coverage.json) tracks 64 provisional feature contracts, 56 of them (87.5%) implemented. Partial contracts get zero credit, and this is not a percentage of the AG Grid catalog.
 

@@ -18,7 +18,7 @@ export default function ApiReference() {
   const rows = examples.flatMap(example => example.props).filter((row, index, all) => all.findIndex(item => item.name === row.name) === index);
   return <article>
     <div className="breadcrumb"><Link to="/docs">Documentation</Link><span>/</span><strong>API reference</strong></div>
-    <header className="page-heading"><div className="eyebrow">v{packageVersion}</div><h1>The building blocks.</h1><p>A practical reference for the props and exports used in these demos. The package’s TypeScript declarations are the complete source of truth.</p></header>
+    <header className="page-heading"><div className="eyebrow">v{packageVersion}</div><h1>The building blocks.</h1><p>A practical reference for the props and exports used in these demos. The package’s TypeScript declarations are the complete source of truth. The <Link to="/migration">upgrade guide</Link> says what stays the same from 1.0 on.</p></header>
     <section className="doc-section" id="components"><h2>Components & entry points</h2><PropsTable rows={[
       { name: 'DataGrid', type: '@tablio/react', description: 'Client-side virtualized grid with sorting, filtering, selection, editing, and grouping.' },
       { name: 'RemoteDataGrid', type: '@tablio/react', description: 'Virtualized grid connected to a datasource: a flat list, a tree or groups.' },

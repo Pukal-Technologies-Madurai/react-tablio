@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Info } from 'lucide-react';
+import Glass from '../glass/Glass';
 import CodeBlock from '../components/CodeBlock';
 import { repo } from '../components/SiteHeader';
 import { distTag, packageName, packageVersion, releaseLabel } from '../version';
@@ -81,9 +82,9 @@ export default function GettingStarted() {
       <CodeBlock compact language="bash" title="pnpm" code={`pnpm add ${target}`} />
       <CodeBlock compact language="bash" title="yarn" code={`yarn add ${target}`} />
     </section>
-    <aside className="thanks glass" aria-label="After installing"><h2>Thank you for choosing Tablio</h2><p>You are ready to go. These are the pages people open next:</p>
+    <Glass as="aside" className="thanks" aria-label="After installing"><h2>Thank you for choosing Tablio</h2><p>You are ready to go. These are the pages people open next:</p>
       <ul><li><Link to="/examples/basic">See a basic table</Link></li><li><Link to="/showcase">Copy a themed table</Link></li><li><Link to="/docs">Browse all topics</Link></li>
-        <li><a href={`${repo}/issues`} target="_blank" rel="noreferrer">Ask or report a problem</a></li><li><a href={repo} target="_blank" rel="noreferrer">Star it on GitHub</a></li></ul></aside>
+        <li><a href={`${repo}/issues`} target="_blank" rel="noreferrer">Ask or report a problem</a></li><li><a href={repo} target="_blank" rel="noreferrer">Star it on GitHub</a></li></ul></Glass>
     <section className="doc-section" id="first-grid"><h2>Render your first grid</h2><p>Give the grid your rows, column definitions, and a function that returns a unique ID for each row. Import the stylesheet once in your app.</p><CodeBlock code={minimal} title="People.tsx" /></section>
     <section className="doc-section" id="features"><h2>Turn on built-in features</h2><p>Click a header to sort; that works by default. Search, filters, and paging are props.</p><CodeBlock code={options} title="People.tsx" /></section>
     <section className="doc-section" id="dark-mode"><h2>Dark mode and your colors</h2><p>Use <code>theme="auto"</code> to follow the system, and <code>colors</code> to match your site.</p><CodeBlock code={`<DataGrid theme="auto" colors={{ primary: '#0f766e', secondary: '#b45309' }} {...props} />`} title="People.tsx" />

@@ -5,9 +5,13 @@
 ## Prepare a release candidate
 
 1. Complete the acceptance work in [ROADMAP.md](ROADMAP.md) and update the feature inventory, docs examples, and changelog to match the shipped code. Record evidence in [RESEARCH.md](RESEARCH.md).
-2. Run `npm ci` in the package and `npm ci` in `docs/` from a clean checkout. Run `npm run release:check`, `GRID_BROWSER_MATRIX=1 npm run test:browser`, `npm run test:compatibility`, and `npm run test:e2e` from `docs/`. On PowerShell set `$env:GRID_BROWSER_MATRIX = '1'` before the browser command.
+2. Run `npm ci` in the package and `npm ci` in `docs/` from a clean checkout. Run `npm run release:check`, `GRID_BROWSER_MATRIX=1 npm run test:browser`, `npm run test:compatibility`, `npm run test:regression` (tests and examples of older releases), `npm run test:install` (six separate projects), and `npm run test:e2e` from `docs/`. On PowerShell set `$env:GRID_BROWSER_MATRIX = '1'` before the browser command.
 3. Inspect `npm pack --dry-run --json` and install the tarball in a fresh React consumer. Confirm imports from `@tablio/react`, its subpaths, and `@tablio/react/style.css`.
 4. After maintainer acceptance, update `release-readiness.json`, choose the intended semver version with `npm version`, and rerun all checks against that exact version. Tag and push only after review.
+
+## Changes to the public API
+
+`npm run api:check` compares every entry point with `api-surface.json` and fails when a name is added, changed or removed. If the change is intended, run `npm run api:check -- --write`, commit the file and describe the change in `CHANGELOG.md`. If an older release's test now fails on purpose, add it to the `announced` list in `scripts/regression.mjs` and to the upgrade guide in the docs.
 
 ## Version notes and documentation
 

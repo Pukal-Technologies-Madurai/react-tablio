@@ -7,8 +7,9 @@
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e6efe9" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#081411" />
     <script>
-      // Before the first paint, so a dark page never flashes white. src/theme.ts takes over from here.
-      try { var saved = localStorage.getItem('tablio-theme'); } catch (error) {}
+      // Before the first paint, so a dark page never flashes white. src/theme.ts and src/appearance.ts take over from here.
+      try { var saved = localStorage.getItem('tablio-theme'), glass = localStorage.getItem('tablio-glass'); } catch (error) {}
+      if (glass > 1) document.documentElement.dataset.look = 'glass';
       document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     </script>
     <style>html{background:#e6efe9}html[data-theme=dark]{background:#081411}</style>

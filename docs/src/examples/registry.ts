@@ -37,6 +37,8 @@ const OptimisticEditingExample = lazy(() => import('./OptimisticEditingExample')
 const LocalizationExample = lazy(() => import('./LocalizationExample'));
 const KeyboardExample = lazy(() => import('./KeyboardExample'));
 const RemoteDetailsExample = lazy(() => import('./RemoteDetailsExample'));
+const InventoryExample = lazy(() => import('./InventoryExample'));
+import inventorySource from './InventoryExample.tsx?raw';
 import localizationSource from './LocalizationExample.tsx?raw';
 import keyboardSource from './KeyboardExample.tsx?raw';
 import headlessSource from './HeadlessExample.tsx?raw';
@@ -88,7 +90,24 @@ export const sharedSources = [
   { name: 'columns.tsx', code: sharedColumnsSource }, { name: 'data.ts', code: dataSource },
 ];
 
+/** The same files without types, loaded only when a reader asks for JavaScript. */
+const javascript = import.meta.glob<string>(['./*Example.tsx', './columns.tsx', './data.ts'], { query: '?javascript', import: 'default' });
+export const loadJavaScript = (file: string) => javascript[`./${file}`]();
+export const javascriptName = (file: string) => file.replace(/\.ts(x?)$/, '.js$1');
+
 export const examples: Example[] = [
+  {
+    id: 'inventory', title: 'Inventory list', shortTitle: 'Inventory app', category: 'Essentials',
+    description: 'Several features working together, as in a real application: editing with checks, warnings, totals per warehouse, undo and an Excel file.',
+    tags: ['Complete example', 'Validation', 'Totals'], component: InventoryExample, source: inventorySource, file: 'InventoryExample.tsx',
+    instructions: ['Double-click a number under In stock and lower it. Below the reorder level the cell turns red, and the total of the warehouse changes.', 'Type -5 or some text to see why it is refused. Undo takes back any change.', 'Move a product to another warehouse, then export. The file has the rows you see.'],
+    props: [
+      { name: 'useGridHistory', type: '(rows, { getRowId, columns })', description: 'Keeps the rows and connects edits and pastes to undo and redo.' },
+      { name: 'createConditionalFormat', type: '(rules) => getCellFormat', description: 'Marks products that run low.' },
+      { name: 'initialState', type: '{ groupBy, aggregations }', description: 'Starts grouped by warehouse, with sums. People can change both, because of enableGrouping.' },
+      { name: 'expandedGroupIds', type: "Set | 'all'", description: 'all keeps every group open.' },
+    ],
+  },
   {
     id: 'headless', title: 'Headless table', shortTitle: 'Headless hooks', category: 'Advanced',
     description: 'Keep the engine and bring your own table. useTablio sorts, searches, pages, selects and edits; the markup and styles are yours.',
@@ -250,7 +269,7 @@ export const examples: Example[] = [
     tags: ['State snapshots', 'Auto size', 'Grid API'], component: StateExample, source: stateSource, file: 'StateExample.tsx',
     instructions: ['Change sorting, selection, or search and save a snapshot.', 'Make more changes and restore the saved state. Inspect the JSON to see what was captured.', 'Auto size samples up to 100 records using text measurements. Custom renderer geometry is not measured. Snapshots here stay in memory.'],
     props: [
-      {name: 'apiRef.getState / restoreState', type: 'GridState', description: 'Capture and restore version-1 view snapshots. Controlled props receive callbacks.'},
+      {name: 'apiRef.getState / restoreState', type: 'GridState', description: 'Capture a view and restore it. Older saved views are upgraded. Controlled props receive callbacks.'},
       {name: 'initialState', type: 'Partial<GridState>', description: 'Initial values for uncontrolled view state.'},
       {name: 'autoSizeColumns', type: '(ids?, sampleSize?) => void', description: 'Bounded text-based autosizing; sample range is 1–1000 rows.'},
     ],

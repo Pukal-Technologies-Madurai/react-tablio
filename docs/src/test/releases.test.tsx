@@ -53,7 +53,7 @@ describe('versions and release notes', () => {
     open(`/releases/${packageVersion}`);
     const main = within(screen.getByRole('main'));
     expect(main.getByText('What changed')).toBeInTheDocument();
-    expect(await main.findAllByRole('grid')).not.toHaveLength(0);
+    expect(await main.findAllByRole('treegrid')).not.toHaveLength(0);
     expect(main.getByLabelText(/source code/)).toHaveTextContent(`npm install @tablio/react@${packageVersion}`);
   });
 });

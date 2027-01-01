@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import CodeBlock from '../components/CodeBlock';
 import ColumnHeadline from '../components/ColumnHeadline';
+import Glass from '../glass/Glass';
 import { useInView } from '../hooks';
 import Classifieds from '../landing/Classifieds';
 import Listings from '../landing/Listings';
@@ -44,21 +45,21 @@ export default () => (
 /** One page of the paper. Its headline widens like a column when it comes into view. */
 function Sheet({ name, topic, title, className = '', children, demo, to, link }: { name: string; topic: string; title: string; className?: string; children: ReactNode; demo: ReactNode; to: string; link: string }) {
   const [ref, seen] = useInView<HTMLElement>({ once: true, margin: '-12% 0px' });
-  return <section ref={ref} className={`sheet glass ${className} ${seen ? 'is-seen' : ''}`} aria-label={title}>
+  return <Glass as="section" ref={ref} className={`sheet ${className} ${seen ? 'is-seen' : ''}`} aria-label={title}>
     <p className="running-head"><strong>{name}</strong><span>{topic}</span></p>
     <div className="sheet-body"><div className="story"><h2 data-text={title}><span>{title}</span></h2>{children}<Link className="story-link" to={to}>{link}<ArrowRight size={16} /></Link></div>{demo}</div>
-  </section>;
+  </Glass>;
 }
 
 export default function Landing() {
   return <article className="paper">
     <p className="edition"><Link to={`/releases/${packageVersion}`}><strong>Version {packageVersion}</strong> {docsVersions[0].title}</Link><span>React 18 and 19</span><span>TypeScript included</span><span>Free, MIT licensed</span></p>
     <ColumnHeadline />
-    <div className="lead">
+    <Glass className="lead">
       <p>React Tablio is a free data grid for React. It sorts, filters, groups, edits and exports, and it takes on the look of your product. This paper is printed with it: every table below is live.</p>
       <div className="lead-actions"><div><Link className="button primary" to="/getting-started">Get started</Link><Link className="button secondary" to="/showcase">See themed tables</Link></div>
         <CodeBlock compact language="bash" title="Terminal" code={`npm install ${packageName}`} /></div>
-    </div>
+    </Glass>
 
     <Sheet name="Markets" topic="Live updates" title="Prices move. Your place on the page doesn't." className="wide" to="/performance" link="See the benchmarks" demo={<Markets />}>
       <p>Rows change in place while people sort, scroll or select. In our benchmark the grid took {count(live.updatesPerSecond!)} updates a second and still ran at {live.fps} frames a second.</p>
@@ -80,11 +81,11 @@ export default function Landing() {
     <Sheet name="Style" topic="Themes" title="One grid, dressed for the occasion" className="wide wardrobe-sheet" to="/showcase" link={`Browse all ${themedTables.length} themed tables`} demo={<Wardrobe />}>
       <p>A boardroom, a stadium and an arcade can share one component. Pick a look here, then copy its code.</p>
     </Sheet>
-    <section className="sheet glass wide start-sheet is-seen" aria-label="Set your first table">
+    <Glass as="section" className="sheet wide start-sheet is-seen" aria-label="Set your first table">
       <div className="sheet-body"><div className="story"><h2 data-text="Set your first table"><span>Set your first table</span></h2><p>Copy this into a React app. Then choose where to go next.</p>
         <ul className="contents">{categories.slice(0, 6).map(category => <li key={category.id}><Link to={category.pages[0].to}><strong>{category.title}</strong><span>{category.text}</span></Link></li>)}</ul>
         <Link className="button primary" to="/docs">Open the documentation</Link></div>
         <CodeBlock code={code} title="People.jsx" /></div>
-    </section>
+    </Glass>
   </article>;
 }

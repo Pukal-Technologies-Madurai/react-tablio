@@ -150,7 +150,7 @@
 .pg-icon-empty {visibility: hidden;}
 .pg-header-cell > button {display: flex; align-items: center; gap: 4px;}
 .pg-header-label {overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
-.pg-header-summary {flex: none; font-size: .85em; font-weight: 500; opacity: .75;}
+.pg-header-summary {flex: none; font-size: .85em; font-weight: 500;}
 .pg-sort {flex: none; display: inline-flex; align-items: center; opacity: 0; font-size: .8em; transition: opacity .15s;}
 .pg-sort .pg-icon {width: 14px; height: 14px; transition: transform .2s cubic-bezier(.2, 0, 0, 1);}
 .pg-header-cell:hover .pg-sort {opacity: .45;}

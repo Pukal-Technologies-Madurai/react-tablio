@@ -1,6 +1,6 @@
 {
   "name": "@tablio/react",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "React Tablio: virtualized React data grid with editing, grouping, pivot tables, remote loading, Web Workers and optional charts. React 18/19, TypeScript, MIT.",
   "keywords": [
     "tablio",
@@ -119,7 +119,10 @@
     "prepublishOnly": "npm run release:check",
     "test:browser": "playwright test",
     "test:compatibility": "node scripts/compatibility.mjs",
-    "release:check": "npm test && npm run typecheck && npm --prefix docs test && npm --prefix docs run build && node scripts/release-check.mjs",
+    "test:regression": "node scripts/regression.mjs",
+    "api:check": "node scripts/api-surface.mjs",
+    "test:install": "node scripts/installation.mjs",
+    "release:check": "npm test && npm run typecheck && npm run api:check && npm --prefix docs test && npm --prefix docs run build && node scripts/release-check.mjs",
     "test:react": "node test/react.integration.mjs",
     "typecheck": "tsc --noEmit --strict --module nodenext --moduleResolution nodenext --target es2022 src/index.d.ts src/charts.d.ts src/datasource.d.ts src/live.d.ts src/worker.d.ts src/formulas.d.ts src/excel.d.ts src/print.d.ts src/filters.d.ts src/formatting.d.ts src/themes.d.ts src/headless.d.ts src/plugins.d.ts src/locales.d.ts --jsx react-jsx examples/basic.tsx examples/remote.tsx examples/advanced.tsx examples/business.tsx examples/headless.tsx examples/plugins.tsx examples/live.tsx examples/locales.tsx",
     "benchmark:browser": "node benchmarks/run-browser.mjs",

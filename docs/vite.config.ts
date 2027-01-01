@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
+import { toJavaScript } from './scripts/to-javascript.mjs';
 
 /** Archived versions read this list at run time, so they always know the versions released after them. */
 const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
@@ -16,8 +17,20 @@ const versionListPlugin = {
   },
 };
 
+/** `file.tsx?javascript` is the source of a file without its types, as text. */
+const javascriptPlugin = {
+  name: 'tablio-javascript-source',
+  enforce: 'pre' as const,
+  load(this: { addWatchFile(file: string): void }, id: string) {
+    const [file, query] = id.split('?');
+    if (query !== 'javascript') return undefined;
+    this.addWatchFile(file);
+    return `export default ${JSON.stringify(toJavaScript(readFileSync(file, 'utf8')))}`;
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), versionListPlugin],
+  plugins: [javascriptPlugin, react(), versionListPlugin],
   // GitHub Pages serves the site from /<repo>/. The router and the assets both use this prefix.
   base: process.env.DOCS_BASE ?? '/',
   // The linked library has its own dev React. Always use the app's copy.

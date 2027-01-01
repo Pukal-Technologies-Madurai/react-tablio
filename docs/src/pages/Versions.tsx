@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
+import Glass from '../glass/Glass';
 import { categories } from '../navigation';
 import { packageVersion } from '../version';
 import { docsUrl, docsVersions, formatDate, hasPage, releaseLines, type DocsVersion } from '../versions';
@@ -27,12 +28,12 @@ export default function Versions() {
     <header className="page-heading"><h1>Choose a version</h1>
       <p>{current ? <>You will open <strong>{current.title}</strong> in the version you choose.</> : 'Every published version keeps its own documentation, with the examples running that version.'}</p>
       <label className="drawer-search"><Search size={18} /><span className="visually-hidden">Find a version</span><input type="search" placeholder="Find a version or feature" value={query} onChange={event => setQuery(event.target.value)} /></label></header>
-    {lines.map(([line, [newest, ...patches]]) => <section className="version-line glass" key={line} aria-label={`Version ${line}`}>
+    {lines.map(([line, [newest, ...patches]]) => <Glass as="section" className="version-line" key={line} aria-label={`Version ${line}`}>
       <h2>{line}</h2>
       <div><ul><VersionRow item={newest} page={page} from={from} /></ul>
         {patches.length > 0 && <details open={Boolean(words) || patches.some(item => item.version === from)}><summary>{patches.length === 1 ? '1 earlier release' : `${patches.length} earlier releases`} in {line}</summary>
           <ul>{patches.map(item => <VersionRow key={item.version} item={item} page={page} from={from} />)}</ul></details>}</div>
-    </section>)}
+    </Glass>)}
     {!lines.length && <p role="status">No version matches “{query}”.</p>}
   </article>;
 }

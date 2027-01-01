@@ -1,7 +1,7 @@
 import {
-  Accessibility, BarChart3, Blocks, BookOpen, Bookmark, Boxes, CalendarClock, CheckCheck, CloudDownload, Code2, Columns3, Cpu, FileSpreadsheet, Filter, FolderTree, Gauge, Grid3x3, GripVertical, Group,
-  History, Infinity as InfinityIcon, Keyboard, Languages, LayoutPanelTop, Layers3, ListChecks, ListFilter, ListTree, type LucideIcon, Moon, Network, Paintbrush, Palette, PanelBottomOpen, PencilLine, Plug, Puzzle, Radio, ReceiptText, Rows3,
-  Save, SlidersHorizontal, SquareMousePointer, Table2, Terminal, Undo2, Wand2, Zap,
+  Accessibility, ArrowUpCircle, BarChart3, Blocks, BookOpen, Bookmark, Boxes, CalendarClock, CheckCheck, CloudDownload, Code2, Columns3, Component, Cpu, FileSpreadsheet, Filter, FolderTree, Gauge, Grid3x3, GripVertical, Group,
+  History, Infinity as InfinityIcon, Keyboard, Languages, LayoutPanelTop, Layers3, ListChecks, ListFilter, ListTree, type LucideIcon, Moon, Network, Paintbrush, Palette, PackageCheck, PanelBottomOpen, PencilLine, Plug, Puzzle, Radio, ReceiptText, Rows3,
+  Map, Save, Scale, SlidersHorizontal, SquareMousePointer, Table2, Terminal, Undo2, Users, Wand2, Zap,
 } from 'lucide-react';
 import { examples } from './examples/registry';
 import { packageVersion } from './version';
@@ -22,6 +22,7 @@ export const categories: Category[] = [
     { to: '/getting-started', title: 'Installation & usage', text: 'From npm install to a first grid.', icon: Terminal, preview: 'code' },
     { to: '/playground', title: 'Playground', text: 'Switch features on, copy the code.', icon: SlidersHorizontal, preview: 'blocks' },
     example('basic', Table2, 'sort', 'Rows, columns and sorting.'),
+    example('inventory', PackageCheck, 'edit', 'A small app with everything together.'),
     example('controls', LayoutPanelTop, 'filter', 'Toolbar, search, paging, full screen.'),
     { to: '/integrations', title: 'Next.js, Tailwind & shadcn/ui', text: 'Use it in the stack you have.', icon: Blocks, preview: 'blocks' },
   ] },
@@ -82,10 +83,17 @@ export const categories: Category[] = [
     example('state', Bookmark, 'undo', 'Save a view and bring it back.'),
   ] },
   { id: 'reference', title: 'Reference', text: 'Look things up.', pages: [
+    { to: '/components', title: 'Components', text: 'Which grid to use for what.', icon: Component, preview: 'blocks', isNew: true },
     { to: '/api', title: 'API reference', text: 'Every prop, hook and helper.', icon: BookOpen, preview: 'code' },
     { to: '/features', title: 'Feature coverage', text: 'What works, and what does not yet.', icon: ListTree, preview: 'check' },
+    { to: '/comparison', title: 'Comparison', text: 'Tablio next to other grids.', icon: Scale, preview: 'columns', isNew: true },
+  ] },
+  { id: 'project', title: 'The project', text: 'Versions, plans and people.', pages: [
+    { to: '/migration', title: 'Upgrade guide', text: 'From 0.2 to 1.0, change by change.', icon: ArrowUpCircle, preview: 'undo', isNew: true },
     { to: '/releases', title: 'Release notes', text: 'What changed in each version.', icon: History, preview: 'open' },
     { to: '/versions', title: 'All versions', text: 'Open the docs of another version.', icon: Layers3, preview: 'scroll' },
+    { to: '/roadmap', title: 'Roadmap', text: 'What comes next.', icon: Map, preview: 'drag', isNew: true },
+    { to: '/community', title: 'Community', text: 'Get help, or give some.', icon: Users, preview: 'load', isNew: true },
   ] },
 ];
 

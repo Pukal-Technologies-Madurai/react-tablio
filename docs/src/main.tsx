@@ -6,6 +6,7 @@ import { usesHashRoutes } from './seo';
 import '@tablio/react/style.css';
 import './styles.css';
 import './site.css';
+import './glass.css';
 
 const base = import.meta.env.BASE_URL;
 if (!usesHashRoutes) {

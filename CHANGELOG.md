@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.0: Release candidate
+
+The API is complete for 1.0. If nothing serious is found, 1.0 will be the same code. Please try it in your project and [report what you find](https://github.com/Pukal-Technologies-Madurai/react-tablio/issues).
+
+- Fixed: the name of the total in a header ("Sum") had too little contrast in the light theme. Nothing else in the grid changed since 0.8.0.
+- The public API is now written down in `api-surface.json`, and a check fails when a name is added, changed or removed by accident. `@tablio/react/formulas` stays experimental.
+- The tests and examples of every release since 0.2 now run against the new version. Nothing was removed. The differences you may notice are in the new [upgrade guide](https://pukal-technologies-madurai.github.io/react-tablio/migration/).
+- The package is installed and used in six separate projects before a release: Vite with React 18 and 19, pnpm, webpack, Next.js, and Node.js with `require`.
+- Documentation: every example has a JavaScript version, common mistakes, related pages and an "Edit online" button. New pages: components, comparison, upgrade guide, roadmap and community. New example: an inventory list.
+- The documentation site has a glass effect that you can turn up from 1 to 100, with ten backgrounds.
+
+Still open before 1.0: tests by hand with screen readers and on real phones.
+
 ## 0.8.0: Accessibility and languages
 
 - Right to left: the whole grid turns around with `direction="rtl"`, with an Arabic or Hebrew `locale`, or when the page is right to left. Arrow keys, dragging, resizing, menus and pinned columns follow what people see. `pinned: 'left'` means the start edge there.

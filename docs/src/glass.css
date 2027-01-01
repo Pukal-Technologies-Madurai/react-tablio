@@ -1,0 +1,174 @@
+/* The glass effect, from 2 to 100 on the slider in the header. At 1 nothing in the block below applies and the page is the
+   classic one of site.css. src/appearance.ts sets data-look=glass. `:where` adds no weight, so a rule here counts as if it
+   stood alone.
+   The glass itself is drawn by src/glass/scene.ts: it bends the background under every pane, button and tile, and lights
+   their edges. So these elements have no border or blur of their own, and only at low strength a veil of color. Where the
+   scene cannot run (no graphics card) the browser frosts them instead; those rules are marked "Without the scene". */
+@property --lens{syntax:"*";inherits:false}
+@property --lx{syntax:"<length>";inherits:false;initial-value:-600px}
+@property --ly{syntax:"<length>";inherits:false;initial-value:-600px}
+
+:root{--sweep:#ffffffd9;
+  --spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1)}
+:root[data-theme=dark]{--sweep:#d8fff02e}
+
+:where(html[data-look=glass]){
+&:root{
+  --tint:linear-gradient(165deg,#ffffff80,#ffffff40 45%,#ffffff66);--rim:#fff;--rim-soft:#ffffff59;--rim-low:#0c211a24;
+  --ring:inset 1px 1px 0 -.2px #fff,inset -1px -1px 0 -.2px #ffffffd9,inset 0 0 0 1px #ffffff8c;--drop:0 18px 36px -22px #0c211a4d;
+  --key:#ffffff80;
+  /* What scrolls under the header is brought toward the page's own brightness, so the header can stay clear and readable. */
+  --calm:blur(16px) saturate(2) contrast(.4) brightness(1.45);
+  --spectrum:#fff,#ffcf6b 14%,#ff7eb0 30%,#8b8cff 48%,#37cfc0 66%,transparent;--spectrum-size:300px}
+&:root[data-theme=dark]{
+  --tint:linear-gradient(165deg,#13231f8f,#070d0ca6 50%,#0c181599);--rim:#ffffffb8;--rim-soft:#ffffff1f;--rim-low:#ffffff17;
+  --ring:inset 1px 1px 0 -.2px #ffffff8c,inset -1px -1px 0 -.2px #ffffff59,inset 0 0 0 1px #ffffff1f;--drop:0 20px 40px -22px #000;
+  --key:#ffffff14;--calm:blur(16px) saturate(2) contrast(.5) brightness(.5);
+  --spectrum:#fff,#ffc65c 12%,#ff5fa0 28%,#7d7bff 46%,#2fe0c0 66%,transparent;--spectrum-size:380px}
+
+:where(.glass){position:relative}
+.glass,.lens{isolation:isolate}
+:is(.glass,.lens)::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;--lens:inherit}
+/* Without the scene, and for the header in any case, because text scrolls under it. */
+.topbar,&:not([data-scene=lit]) .glass{box-shadow:var(--ring),var(--drop)}
+.topbar::before,&:not([data-scene=lit]) .glass::before{background:var(--tint);-webkit-backdrop-filter:blur(11px) saturate(1.4);backdrop-filter:blur(11px) saturate(1.4)}
+/* The header and the two real lenses (headline handle, theme toggle) carry their own lit rim. */
+:is(.topbar,.lens)::after{content:'';position:absolute;inset:0;z-index:1;border-radius:inherit;pointer-events:none;padding:1.5px;--lx:inherit;--ly:inherit;
+  background:radial-gradient(circle var(--spectrum-size) at var(--lx) var(--ly),var(--spectrum)),linear-gradient(150deg,var(--rim),var(--rim-soft) 24%,var(--rim-low) 52%,var(--rim-soft) 78%,var(--rim));
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.lit{position:relative;box-shadow:var(--drop)}.lit::after{content:'';position:absolute;inset:0;z-index:1;border-radius:inherit;pointer-events:none;box-shadow:var(--ring)}
+.lens{box-shadow:0 2px 4px #0003,0 12px 20px -8px #0005}
+.lens::before{background:radial-gradient(70% 26% at 38% 5%,#ffffff73,transparent),radial-gradient(60% 18% at 64% 97%,#ffffff59,transparent);box-shadow:inset 0 2px 3px #ffffffa6,inset 0 -2px 4px #ffffff66,inset 0 0 14px #ffffff40;
+  -webkit-backdrop-filter:blur(1.5px);backdrop-filter:var(--lens,blur(1.5px))}
+& .topbar.topbar::before{background:linear-gradient(color-mix(in srgb,var(--panel) 46%,transparent),color-mix(in srgb,var(--panel) 30%,transparent));-webkit-backdrop-filter:var(--calm);backdrop-filter:var(--calm)}
+.search-dialog.search-dialog{background:color-mix(in srgb,var(--panel) 72%,transparent);border:0;border-radius:22px}.search-dialog .search-hint{background:var(--sheet-2)}.search-dialog::backdrop{background:color-mix(in srgb,var(--page) 45%,transparent);backdrop-filter:blur(2px)}
+.search-dialog::before{-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6)}
+
+@media(prefers-reduced-transparency:reduce){& .glass.glass,& .lens::before{background:var(--panel)}:is(.glass,.lens)::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.backdrop{opacity:.15!important}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){& .glass.glass{background:var(--panel)}}
+&[data-glass=plain] :is(.glass,.lens)::before{-webkit-backdrop-filter:none;backdrop-filter:none}&[data-glass=plain] .glass.glass{background:color-mix(in srgb,var(--panel) 90%,transparent)}
+@media(prefers-contrast:more){.glass.glass,.lens::before{background:var(--panel)}&:root{--ring:inset 0 0 0 1px var(--ink)}:is(.topbar,.lens)::after{background:var(--ink)}}
+
+/* Behind the glass. Until the canvas is lit, or without a graphics card, soft folds stand in for it. */
+.backdrop{position:fixed;inset:0;z-index:-1;overflow:hidden;background:
+  linear-gradient(163deg,transparent 38%,color-mix(in srgb,var(--c1) 34%,transparent) 38.2%,transparent 62%),
+  linear-gradient(171deg,transparent 64%,color-mix(in srgb,var(--c4) 26%,transparent) 64.2%,transparent 88%),
+  linear-gradient(157deg,transparent 12%,color-mix(in srgb,var(--c3) 22%,transparent) 12.2%,transparent 34%),var(--page)}
+.backdrop canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .6s}.backdrop canvas.is-lit{opacity:var(--glass-fade)}
+/* At the lowest strengths the classic backdrop still shows through, so the glass arrives gradually. */
+&[data-scene=lit] .backdrop>div{opacity:calc((1 - var(--glass-fade))*.5)}
+:where(&[data-scene=lit]) .glass:where(:not(.topbar,.search-dialog)){background:color-mix(in srgb,var(--glass) calc((1 - var(--glass-fade))*100%),transparent)}
+/* Pages for reading are calmer than the front page. The canvas knows that itself, and keeps the glass on it strong. */
+.backdrop:not(:has(.is-lit)){opacity:var(--strength)}
+
+/* Theme toggle: a track, two signs, and a thumb of glass that covers one of them. */
+.theme-toggle{position:relative;display:flex;align-items:center;justify-content:space-between;width:70px;height:36px;margin:0 4px;padding:0 10px;border:0;border-radius:18px;color:var(--muted);
+  background:color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:inset 0 1px 3px #0003,inset 0 0 0 1px var(--rim-low),0 1px 0 var(--rim-soft)}
+.theme-thumb{position:absolute;top:2px;left:2px;display:grid;place-items:center;width:38px;height:32px;border-radius:16px;color:var(--ink);transition:translate .75s var(--spring)}
+.theme-thumb::before{background:radial-gradient(120% 70% at 30% 0%,#ffffff80,transparent 60%),color-mix(in srgb,var(--panel) 62%,transparent)}
+&:root[data-theme=dark] .theme-thumb{translate:28px;color:#fff4dd}
+.theme-toggle>svg{transition:opacity .3s}.theme-toggle>svg:first-child,&:root[data-theme=dark] .theme-toggle>svg:nth-child(2){opacity:0}&:root[data-theme=dark] .theme-toggle>svg:first-child{opacity:1}
+.theme-toggle:active .theme-thumb{scale:1.1 .94}.theme-thumb{transition-property:translate,scale}
+.eclipse-shadow{translate:14px -7px}.eclipse-ring{opacity:0}.eclipse-rays{transform-origin:center}
+&:root[data-theme=dark] :is(.eclipse-shadow){translate:4px -3px}&:root[data-theme=dark] .eclipse-rays{opacity:0;scale:.5}
+@media(prefers-reduced-motion:no-preference){
+  .is-used .eclipse-shadow{animation:sunrise .75s ease-in-out}.is-used .eclipse-ring{animation:corona .75s ease-in-out}.eclipse-rays{transition:opacity .3s,scale .5s var(--spring)}
+  &:root[data-theme=dark] .is-used .eclipse-shadow{animation-name:eclipse}&:root[data-theme=dark] .is-used .eclipse-ring{animation-name:corona-dark}
+  .is-used .theme-thumb::before{animation:squash .6s ease-out}&:root[data-theme=dark] .is-used .theme-thumb::before{animation-name:squash-dark}
+}
+
+/* The chosen option is a drop that flows to the next one. */
+.choices{position:relative;isolation:isolate}
+.drop{position:absolute;z-index:-1;border-radius:18px;background:var(--accent);box-shadow:inset 0 0 0 1px #ffffff40,inset 1px 1.5px 1px -.5px #ffffffb3,inset -1px -1.5px 1px -.5px #ffffff80,inset 0 -9px 14px -9px #ffffff40}
+.has-drop.choices button[aria-pressed=true]{background:none;border-color:transparent}
+.segmented .drop{border-radius:10px;background:var(--mint);box-shadow:inset 0 0 0 1px var(--rim-soft)}
+
+/* What lies on a pane is a smaller lens: the scene draws it, so here it has only its shape and its movement. */
+.button,.tile-stage,.chips button{border-color:transparent;box-shadow:none}
+.button{position:relative;border-radius:16px;transition:background-color .2s,scale .4s var(--spring)}
+&[data-scene=lit] :is(.glass:not(.topbar) :is(.button:not(.primary),.tile-stage,.chips button[aria-pressed=false]),.showcase-head .chips button,.drawer-search){background:none}
+.button.secondary,.button.subtle,.tile-stage{background:var(--key);border-color:transparent}.button.secondary:hover,.button.subtle:hover{background:color-mix(in srgb,var(--rim) 22%,transparent)!important}
+/* The main button is colored glass: solid enough to read, and lit along its edge. */
+.button.primary{border-color:transparent;box-shadow:inset 0 0 0 1px #ffffff40,inset 1px 1.5px 1px -.5px #ffffffb3,inset -1px -1.5px 1px -.5px #ffffff80,inset 0 -9px 14px -9px #ffffff40}
+.button::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(105deg,transparent 35%,var(--sweep) 50%,transparent 65%) 220% 0/220% 100% no-repeat;pointer-events:none;opacity:.7}
+.button:not(:disabled):hover{scale:1.03}.button:not(:disabled):active{scale:.95;transform:none}
+.chips button{transition:background-color .15s,color .15s,scale .4s var(--spring)}.chips button:not([aria-pressed=true]):hover{scale:1.04}.chips button:not([aria-pressed=true]):active{scale:.95}
+.tile-stage{border-radius:20px;transition:scale .5s var(--spring)}.tile:is(:hover,:focus-visible) .tile-stage{scale:1.05}.tile:active .tile-stage{scale:.96}
+.search-trigger{border-color:transparent;background:color-mix(in srgb,var(--ink) 7%,transparent)}.drawer-search{border-color:transparent;border-radius:24px}
+
+/* Code is dark in both themes. In the dark one it is set into the page instead of lying on it. */
+&:root[data-theme=dark] .code-block{background:#070e0dcc;border-color:var(--border);box-shadow:none}&:root[data-theme=dark] .code-heading{background:#ffffff0a;border-color:var(--border)}
+
+
+@media(prefers-reduced-motion:no-preference){
+  .drop{transition:left .6s var(--spring),top .6s var(--spring),width .6s var(--spring),height .4s}
+  .button:not(:disabled):hover::after{background-position:-120% 0;transition:background-position .7s ease-out}
+  .search-dialog[open]{animation:open .45s var(--spring)}.search-dialog[open]::backdrop{animation:appear .25s}
+  /* Glass forms first, then the page prints on it. From the second page on, because the first one is already there as HTML. */
+  &:not([data-scene=lit]) .glass::before{animation:form .8s ease-out}
+  /* Never fade a pane or anything around it: with an opacity on its ancestor, glass cannot see the page behind it. */
+  &[data-moved] main :is(.page-heading,.drawer-head,.breadcrumb,.edition,.lead>*,.section-heading){animation:print .5s cubic-bezier(.2,.8,.2,1) backwards}
+  &[data-moved] main :is(.section-heading,.lead>*){animation-delay:.08s}
+  /* Panes rise into place as they are scrolled in. The page draws this without scripts. */
+  @supports(animation-timeline:view()){
+    :is(.sheet,.folder,.themed,.version-line,.showcase-end){animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry min(100%,300px)}
+  }
+}
+
+
+/* What site.css sets for the classic look and the glass changes. */
+&:root{--text:#1f382f;--muted:#324d42;--accent-dark:#034f41;--edge:#ffffff8c;--sheet:#ffffff4d;--sheet-2:#ffffff2e}
+&:root[data-theme=dark]{--page:#060b0a;--ink:#f3fbf8;--text:#d3e1db;--muted:#b9cbc4;--danger:#ffb1a6;--panel:#0d1715;--panel-2:#152320;--mint:#17382f;--border:#263a34;--edge:#ffffff24;--sheet:#060d0b47;--sheet-2:#ffffff0a}
+.search-trigger,.footer,.running-head{color:var(--text)}
+.headline-cell:nth-of-type(even){background:none}.showcase-head .chips{position:relative}
+&:not([data-scene=lit]) .backdrop>div{display:none}
+@media(prefers-reduced-transparency:reduce){&:root{--sheet:var(--panel);--sheet-2:var(--panel-2)}}
+.headline-handle{position:absolute;top:0;bottom:0;width:13cqw;margin-left:-6.5cqw;padding-top:2.3cqw;display:grid;place-items:start center;pointer-events:none;touch-action:none;outline:none}.headline-handle::before{content:'';position:absolute;inset:0 calc(50% - 1px);background:var(--accent);opacity:.55;transition:opacity .2s}.headline-handle span{position:relative;display:grid;place-items:center;width:13cqw;height:13cqw;border-radius:50%;background:none;color:var(--ink);cursor:col-resize;pointer-events:auto;transition:transform .5s var(--spring)}.headline-handle svg{width:2cqw;height:2cqw;padding:.35cqw;box-sizing:content-box;border-radius:50%;background:var(--accent);color:var(--on-accent)}.headline-handle:is(:hover,.is-dragging,:focus-visible)::before{opacity:1}.headline-handle:hover span{transform:scale(1.05)}.headline-handle.is-dragging span{transform:scale(1.1,.94)}.headline-handle:focus-visible span{outline:3px solid var(--ink);outline-offset:3px}
+.lead{margin:22px 0 22px;padding:28px 30px;border-radius:28px}
+@media(max-width:560px){.lead{padding:20px 16px;border-radius:22px}.headline-handle svg{width:14px;height:14px;padding:4px}}
+}
+
+/* Two names for one movement, because an animation starts again only when its name changes. */
+@keyframes eclipse{from{translate:14px -7px}45%,60%{translate:0 0}}@keyframes sunrise{from{translate:4px -3px}35%,50%{translate:0 0}}
+@keyframes corona{40%,55%{opacity:1}}@keyframes corona-dark{45%,60%{opacity:1}}
+@keyframes squash{35%{transform:scale(1.22,.86)}}@keyframes squash-dark{35%{transform:scale(1.22,.86)}}
+/* The new theme spreads from the toggle. */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){animation:spread .7s cubic-bezier(.45,0,.15,1)}
+@keyframes spread{from{clip-path:circle(0 at var(--from))}to{clip-path:circle(var(--reach) at var(--from))}}
+/* A table that is still loading. It waits a moment, so a fast one never flashes it. */
+.skeleton{position:relative;overflow:hidden;display:grid;border:1px solid var(--border);border-radius:14px;background:var(--sheet)}
+.example-card .skeleton{border:0;border-radius:0}
+.skeleton-row{display:grid;grid-template-columns:1.6fr 1fr 1fr .7fr;gap:22px;align-items:center;height:48px;padding:0 18px;border-top:1px solid var(--border)}.skeleton-row:nth-child(2){border:0;background:var(--sheet-2)}
+.skeleton i{height:11px;border-radius:6px;background:color-mix(in srgb,var(--accent) 24%,transparent)}.skeleton-row:nth-child(odd) i:first-child{width:72%}.skeleton-row:nth-child(even) i:nth-child(2){width:60%}
+.skeleton::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,var(--sweep) 48%,color-mix(in srgb,var(--c4) 22%,transparent) 54%,transparent 68%);translate:-100%}
+@media(prefers-reduced-motion:no-preference){.skeleton{animation:appear .3s .15s both}.skeleton::after{animation:sweep 1.4s ease-in-out infinite}}
+@keyframes appear{from{opacity:0}}@keyframes sweep{to{translate:100%}}@keyframes open{from{opacity:0;transform:translateY(-14px) scale(.96)}}
+@keyframes form{from{opacity:.2}}@keyframes print{from{opacity:0;transform:translateY(14px)}}@keyframes rise{from{transform:translateY(54px)}}
+
+/* The glass effect menu in the header. It is the same plain panel in both looks, so its text is always easy to read. */
+.appearance{position:fixed;inset:76px 14px auto auto;width:min(480px,calc(100vw - 28px));max-height:calc(100dvh - 90px);margin:0;padding:18px;overflow-y:auto;border:1px solid var(--border);border-radius:20px;background:var(--panel);color:var(--text);box-shadow:0 24px 60px -20px #000a}
+@supports not selector(:popover-open){.appearance,.appearance-button{display:none}}
+.appearance :is(label,legend){padding:0;color:var(--ink);font-size:1rem;font-weight:650}
+.appearance p{margin:4px 0 0;font-size:.875rem;line-height:1.45;color:var(--text)}
+.strength{display:grid;grid-template-columns:auto 1fr 2.2em;align-items:center;gap:12px;margin-top:10px;color:var(--ink)}
+.strength output{font-size:1.125rem;font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
+.strength input{--track:linear-gradient(var(--accent) 0 0) 0/var(--at) 100% no-repeat,color-mix(in srgb,var(--ink) 26%,var(--panel));appearance:none;width:100%;height:32px;margin:0;background:none;cursor:pointer}
+.strength input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--track)}
+.strength input::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+.strength input::-webkit-slider-thumb{appearance:none;width:22px;height:22px;margin-top:-8px;border:5px solid var(--panel);border-radius:50%;background:var(--accent);box-shadow:0 0 0 1px var(--muted),0 2px 6px #0004}
+.strength input::-moz-range-thumb{box-sizing:border-box;width:22px;height:22px;border:5px solid var(--panel);border-radius:50%;background:var(--accent);box-shadow:0 0 0 1px var(--muted),0 2px 6px #0004}
+.strength input:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:10px}
+.grounds{margin:18px 0 0;padding:16px 0 0;border:0;border-top:1px solid var(--border);min-width:0}.grounds legend{float:left;width:100%}.grounds legend~*{clear:both}
+.grounds>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 10px;align-items:start;padding-top:12px}
+.grounds label{position:relative;display:grid;gap:5px;color:var(--text);font-size:.8125rem;font-weight:500;line-height:1.25;cursor:pointer}
+.grounds input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
+.grounds img{display:block;width:100%;height:auto;aspect-ratio:8/5;border-radius:10px;background:var(--panel-2);box-shadow:0 0 0 1px var(--border)}
+.grounds :checked+img{box-shadow:0 0 0 2px var(--panel),0 0 0 5px var(--accent)}.grounds :checked~span{color:var(--ink);font-weight:700}
+.grounds label:hover img{outline:2px solid var(--muted);outline-offset:1px}.grounds :focus-visible+img{outline:3px solid var(--ink);outline-offset:5px}
+.grounds:disabled label{cursor:not-allowed}.grounds:disabled img{opacity:.4;outline:0!important}
+@media(max-width:860px){.appearance{top:70px;right:8px;max-height:calc(100dvh - 78px)}}
+@media(max-width:480px){.grounds>div{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Room for the button in the header of a small phone. The sign alone still is the link home. */
+@media(max-width:420px){.brand>span:last-child{display:none}}
+@media(prefers-reduced-motion:no-preference){.appearance:popover-open{animation:open .25s ease-out}}

@@ -6,7 +6,7 @@ Thanks for helping. Bug reports, docs fixes, examples and code are all welcome.
 
 - **Bugs**: open an issue with a reproduction first, unless the fix is a one-liner.
 - **Features**: open a feature request and agree the API before writing code. Larger features are planned on the [roadmap](../ROADMAP.md) and in milestones.
-- **Questions**: use [GitHub Discussions](https://github.com/Pukal-Technologies-Madurai/react-tablio/discussions).
+- **Questions**: [open an issue](https://github.com/Pukal-Technologies-Madurai/react-tablio/issues).
 
 Issues labelled `good first issue` are small and self-contained. `help wanted` issues are larger, and the maintainers will help.
 

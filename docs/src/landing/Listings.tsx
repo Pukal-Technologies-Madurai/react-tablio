@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DataGrid, type GridColumn } from '@tablio/react';
+import Choices from '../components/Choices';
 import { useGridLook } from './look';
 
 type Show = { id: number; time: string; title: string; channel: string; kind: string; minutes: number };
@@ -19,7 +20,8 @@ export default function Listings() {
   const [groupBy, setGroupBy] = useState<string[]>(['channel']);
   const [open, setOpen] = useState<ReadonlySet<string | number> | 'all'>('all');
   return <div className="live rows-glide">
-    <div className="chips" role="group" aria-label="Group the listings">{choices.map(([label, value]) => <button key={label} aria-pressed={value.join() === groupBy.join()} onClick={() => { setGroupBy(value); setOpen('all'); }}>{label}</button>)}</div>
+    <Choices label="Group the listings" value={choices.find(([, value]) => value.join() === groupBy.join())?.[0]} options={choices.map(([label]) => [label, label] as const)}
+      onChange={label => { setGroupBy(choices.find(choice => choice[0] === label)![1]); setOpen('all'); }} />
     <DataGrid rows={rows} columns={columns} getRowId={row => row.id} height={430} rowHeight={42} enableGrouping groupBy={groupBy} onGroupByChange={setGroupBy} aggregations={aggregations}
       expandedGroupIds={open} onExpandedGroupIdsChange={setOpen} ariaLabel="Tonight's listings" {...useGridLook()} />
   </div>;

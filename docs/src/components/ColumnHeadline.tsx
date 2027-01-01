@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { MoveHorizontal } from 'lucide-react';
+import { clearLens, useGlass } from '../glass/Glass';
 import { reducedMotion } from '../hooks';
+
+/** The handle: a clear drop that bends the letters under it. */
+const loupe = { ...clearLens, bezel: 34, depth: 34, dispersion: .12 };
 
 const lines = [['Tables', 'people'], ['want to', 'read.']];
 const min = 34, max = 66, rest = 53;
@@ -12,6 +16,9 @@ export default function ColumnHeadline() {
   const [split, setSplit] = useState(rest);
   const [dragging, setDragging] = useState(false);
   const touched = useRef(false);
+  const grip = useRef<HTMLSpanElement>(null);
+  useGlass(table);
+  useGlass(grip, loupe);
 
   function fit() {
     // Measure all words at both ends of the width axis, then choose the width that fills each cell.
@@ -26,8 +33,10 @@ export default function ColumnHeadline() {
   useLayoutEffect(fit, [split]);
   useEffect(() => {
     document.fonts?.ready.then(fit);
+    // On a slow connection the font can still arrive after `ready`, when its style sheet is the late part.
+    document.fonts?.addEventListener?.('loadingdone', fit);
     window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    return () => { document.fonts?.removeEventListener?.('loadingdone', fit); window.removeEventListener('resize', fit); };
   }, []);
   // One slow resize on arrival shows that the edge moves.
   useEffect(() => {
@@ -60,6 +69,6 @@ export default function ColumnHeadline() {
     <div className={`headline-handle ${dragging ? 'is-dragging' : ''}`} style={{ left: `${split}%` }} role="separator" aria-orientation="vertical" tabIndex={0}
       aria-label="Resize the headline columns" aria-valuemin={min} aria-valuemax={max} aria-valuenow={Math.round(split)}
       onKeyDown={onKeyDown} onPointerMove={onPointerMove} onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); touched.current = true; setDragging(true); }}
-      onPointerUp={() => setDragging(false)} onPointerCancel={() => setDragging(false)}><span><MoveHorizontal size={18} /></span></div>
+      onPointerUp={() => setDragging(false)} onPointerCancel={() => setDragging(false)}><span className="lens" ref={grip}><MoveHorizontal /></span></div>
   </div>;
 }

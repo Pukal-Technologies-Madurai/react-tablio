@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 
@@ -20,6 +21,7 @@ const routes = [
   ['remote-tree', 'Tree data from the server'], ['remote-groups', 'Grouping on the server'], ['remote-pivot', 'Pivot on the server'],
   ['live-updates', 'Live updates'], ['optimistic-editing', 'Optimistic editing'], ['remote-details', 'Details from the server'],
   ['localization', 'Languages & right to left'], ['keyboard', 'Keyboard only'],
+  ['inventory', 'Inventory list'], ['million-rows', 'One million rows'],
   ['headless', 'Headless table'], ['plugins', 'Plugins'], ['custom-rendering', 'Custom rendering & reusable editors'],
 ];
 
@@ -79,6 +81,80 @@ test('dark mode follows the system until it is chosen, and is remembered', async
   await page.reload();
   await expect(root).toHaveAttribute('data-theme', 'light');
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('the glass effect is one slider, off at first, with backgrounds that open with it', async ({ page }) => {
+  await page.goto('/');
+  const root = page.locator('html'), open = page.getByRole('button', { name: 'Glass effect' }), slider = page.getByRole('slider', { name: 'Glass effect' });
+  await expect(root).not.toHaveAttribute('data-look');
+  await expect(page.locator('.backdrop canvas')).toHaveCount(0);
+  await open.click();
+  await expect(slider).toHaveValue('1');
+  await expect(slider).toHaveAttribute('aria-valuetext', '1, off');
+  await expect(page.getByRole('radio', { name: 'Ledger folds' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Green hills' })).toBeDisabled();
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveValue('2');
+  await expect(root).toHaveAttribute('data-look', 'glass');
+  await slider.press('End');
+  await expect(slider).toHaveValue('100');
+  await page.getByRole('radio', { name: 'Green hills' }).check();
+  const audit = await new AxeBuilder({ page }).include('#appearance').analyze();
+  expect(audit.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(slider).toBeHidden();
+  await expect(open).toBeFocused();
+  await page.reload();
+  await expect(root).toHaveAttribute('data-look', 'glass');
+  await open.click();
+  await expect(slider).toHaveValue('100');
+  await expect(page.getByRole('radio', { name: 'Green hills' })).toBeChecked();
+  await slider.press('Home');
+  await expect(root).not.toHaveAttribute('data-look');
+  await expect(page.locator('.backdrop canvas')).toHaveCount(0);
+});
+
+test('panes stay glass after moving between pages, and choices flow', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tablio-glass', '100'));
+  await page.goto('/docs');
+  await page.getByRole('link', { name: 'React Tablio home' }).click();
+  await expect(page.locator('.lead')).toBeVisible();
+  // An opacity on a pane or around it would cut the glass off from the page behind it.
+  await expect.poll(() => page.locator('.glass').evaluateAll(panes => panes.filter(pane => {
+    for (let element: Element | null = pane; element; element = element.parentElement) if (getComputedStyle(element).opacity !== '1') return true;
+    return false;
+  }).length)).toBe(0);
+  // The scene draws the glass, so a pane has no veil of its own. Without a graphics card the browser frosts it instead.
+  const pane = await page.locator('.lead').evaluate(element => ({
+    lit: document.documentElement.dataset.scene === 'lit', color: getComputedStyle(element).backgroundColor, veil: getComputedStyle(element, '::before').backgroundImage, frost: getComputedStyle(element, '::before').backdropFilter,
+  }));
+  expect(pane.color).toMatch(/[,/] 0\)$/);
+  if (pane.lit) expect(pane).toMatchObject({ veil: 'none', frost: 'none' }); else expect(pane.frost).toContain('blur');
+  const league = page.getByRole('group', { name: 'Order the league' }), goals = league.getByRole('button', { name: 'Most goals' });
+  await goals.click();
+  await expect(goals).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => Math.abs((await league.locator('.drop').boundingBox())!.x - (await goals.boundingBox())!.x)).toBeLessThan(1);
+});
+
+test('a slow example shows a table that is still loading', async ({ page }) => {
+  await page.goto('/docs');
+  await page.route('**/ChartsExample*', async route => { await new Promise(resolve => setTimeout(resolve, 1500)); await route.continue(); });
+  await page.getByRole('link', { name: /^Charts/ }).click();
+  const loading = page.getByRole('status').filter({ hasText: 'Loading example' });
+  await expect(loading).toBeVisible();
+  await expect(page.locator('.sg-grid').first()).toBeVisible();
+  await expect(loading).toHaveCount(0);
+});
+
+test('panes are solid for readers who ask for less transparency', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tablio-glass', '100'));
+  const session = await page.context().newCDPSession(page);
+  await session.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'light' }] });
+  await page.goto('/docs');
+  // Wait for the scene where there is one: it must not take the color away again.
+  await page.waitForFunction(() => document.documentElement.dataset.scene === 'lit', null, { timeout: 4000 }).catch(() => {});
+  await expect(page.locator('.folder').first()).toHaveCSS('background-color', 'rgb(253, 255, 254)');
+  expect(await page.locator('.folder').first().evaluate(pane => getComputedStyle(pane, '::before').backdropFilter)).toBe('none');
 });
 
 test('the topic menu previews, filters and opens a category menu', async ({ page }, testInfo) => {
@@ -334,12 +410,49 @@ test('the version page opens the same page in an older version and back', async 
   expect(errors).toEqual([]);
 });
 
+test('the inventory example checks edits, updates totals and undoes', async ({ page }) => {
+  await page.goto('/examples/inventory');
+  const grid = page.locator('.sg-grid');
+  await expect(grid.getByRole('row', { name: /Chennai \(8\)/ })).toContainText('318');
+  await expect(page.getByText('7 products to reorder')).toBeVisible();
+  const stock = grid.getByRole('row', { name: /SKU-1007/ }).getByRole('gridcell').nth(3);
+  await stock.dblclick();
+  await page.keyboard.press('Control+A'); await page.keyboard.type('-5'); await page.keyboard.press('Enter');
+  await expect(grid.getByText('Use 0 or more')).toBeVisible();
+  await page.keyboard.press('Control+A'); await page.keyboard.type('2'); await page.keyboard.press('Enter');
+  await expect(stock).toHaveText('2');
+  await expect(grid.getByRole('row', { name: /Chennai \(8\)/ })).toContainText('278');
+  await expect(page.getByText('8 products to reorder')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(stock).toHaveText('42');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export to Excel' }).click();
+  expect((await download).suggestedFilename()).toBe('inventory.xlsx');
+});
+
+test('an example has a JavaScript version and opens in an online editor', async ({ page, context }) => {
+  let sent = '';
+  await context.route('https://stackblitz.com/**', route => { sent = route.request().postData() ?? ''; return route.fulfill({ contentType: 'text/html', body: 'ok' }); });
+  await page.goto('/examples/inventory');
+  const popup = context.waitForEvent('page');
+  await page.getByRole('button', { name: 'Edit online' }).click();
+  await (await popup).waitForLoadState();
+  const project = new URLSearchParams(sent);
+  expect(project.get('project[files][src/InventoryExample.tsx]')).toContain("from '@tablio/react'");
+  expect(JSON.parse(project.get('project[files][package.json]')!).dependencies).toHaveProperty('@tablio/react');
+  await page.getByRole('button', { name: 'View code' }).click();
+  await expect(page.locator('.code-block')).toContainText('type Item');
+  await page.getByText('JavaScript', { exact: true }).click();
+  await expect(page.locator('.code-block')).toContainText('useGridHistory');
+  await expect(page.locator('.code-block')).not.toContainText('type Item');
+});
+
 test('release notes list every version and run the new examples', async ({ page }, testInfo) => {
   await page.goto('/releases');
   await expect(page.getByRole('heading', { level: 1, name: 'Release notes' })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('releases.png') });
-  await page.getByRole('main').getByRole('link', { name: 'v0.8.0', exact: true }).click();
-  await expect(page.locator('.release-example')).toHaveCount(2);
+  await page.getByRole('main').getByRole('link', { name: 'v0.9.0', exact: true }).click();
+  await expect(page.locator('.release-example')).toHaveCount(1);
   await expect(page.locator('.release-example .sg-grid').last()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('release.png'), fullPage: true });
 });
@@ -372,7 +485,7 @@ test('a header dropped on the group bar groups the rows', async ({ page }, testI
   await expect(page.getByText('Page 1 of 4')).toBeVisible();
 });
 
-const versions = ['0.8.0', '0.7.0', '0.6.0', '0.5.1', '0.5.0', '0.2.0-beta.1'];
+const versions: string[] = JSON.parse(readFileSync('versions.json', 'utf8')).map((item: { version: string }) => item.version);
 const urlOf = (version: string) => version === versions[0] ? '/index.html' : `/v/${version}/index.html`;
 function collectErrors(page: Page) {
   const errors: string[] = [];
@@ -561,7 +674,7 @@ test('the keyboard example edits with Tab, and Tab can leave the grid', async ({
 for (const theme of ['light', 'dark'] as const) test(`main documentation pages have no serious accessibility violations in ${theme}`, async ({ page }) => {
   test.slow();
   await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-  for (const path of ['/', '/docs', '/getting-started', '/accessibility', '/api', '/features', '/releases', '/examples/localization', '/examples/keyboard']) {
+  for (const path of ['/', '/docs', '/getting-started', '/accessibility', '/api', '/features', '/releases', '/components', '/comparison', '/migration', '/roadmap', '/community', '/examples/inventory', '/examples/localization', '/examples/keyboard']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     if (path.startsWith('/examples')) await expect(page.locator('.sg-grid').first()).toBeVisible();

@@ -98,7 +98,7 @@
     }
   },
   "bin": {
-    "tablio": "./bin/welcome.js"
+    "tablio": "bin/welcome.js"
   },
   "files": [
     "bin",

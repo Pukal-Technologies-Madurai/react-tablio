@@ -11,15 +11,17 @@ export function fitColumns(columns, available, isFlexible) {
     const sum = open.reduce((value, index) => value + base[index], 0), share = spare;
     let used = 0;
     for (const index of open) {
-      // Each column rounds down; what is left over goes to the last one that can take it.
+      // Each column rounds down; what is left over goes to the last ones that can take it.
       const next = widthOf(columns[index], widths[index] + Math.floor(share * base[index] / sum));
       used += next - widths[index]; widths[index] = next;
     }
     spare -= used;
     open = open.filter(index => widths[index] < (columns[index].maxWidth ?? 2000));
     if (used < open.length || spare < open.length) {
-      const last = open.at(-1);
-      if (last !== undefined) widths[last] = widthOf(columns[last], widths[last] + spare);
+      for (const index of open.reverse()) {
+        const next = widthOf(columns[index], widths[index] + spare);
+        spare -= next - widths[index]; widths[index] = next;
+      }
       break;
     }
   }

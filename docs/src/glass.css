@@ -46,7 +46,7 @@
 
 @media(prefers-reduced-transparency:reduce){& .glass.glass,& .lens::before{background:var(--panel)}:is(.glass,.lens)::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.backdrop{opacity:.15!important}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){& .glass.glass{background:var(--panel)}}
-&[data-glass=plain] :is(.glass,.lens)::before{-webkit-backdrop-filter:none;backdrop-filter:none}&[data-glass=plain] .glass.glass{background:color-mix(in srgb,var(--panel) 90%,transparent)}
+&[data-glass=plain] :is(.glass,.lens)::before{-webkit-backdrop-filter:none;backdrop-filter:none}@media not (prefers-reduced-transparency:reduce){&[data-glass=plain] .glass.glass{background:color-mix(in srgb,var(--panel) 90%,transparent)}}
 @media(prefers-contrast:more){.glass.glass,.lens::before{background:var(--panel)}&:root{--ring:inset 0 0 0 1px var(--ink)}:is(.topbar,.lens)::after{background:var(--ink)}}
 
 /* Behind the glass. Until the canvas is lit, or without a graphics card, soft folds stand in for it. */

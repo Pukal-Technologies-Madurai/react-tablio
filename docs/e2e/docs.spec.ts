@@ -124,12 +124,13 @@ test('panes stay glass after moving between pages, and choices flow', async ({ p
     for (let element: Element | null = pane; element; element = element.parentElement) if (getComputedStyle(element).opacity !== '1') return true;
     return false;
   }).length)).toBe(0);
-  // The scene draws the glass, so a pane has no veil of its own. Without a graphics card the browser frosts it instead.
+  await expect(page.locator('html')).toHaveAttribute('data-scene', 'lit').catch(() => expect(page.locator('html')).toHaveAttribute('data-glass', 'plain'));
+  // The scene draws the glass, so a pane has no veil of its own. Without a graphics card it is almost solid, because a blur would be slow.
   const pane = await page.locator('.lead').evaluate(element => ({
     lit: document.documentElement.dataset.scene === 'lit', color: getComputedStyle(element).backgroundColor, veil: getComputedStyle(element, '::before').backgroundImage, frost: getComputedStyle(element, '::before').backdropFilter,
   }));
-  expect(pane.color).toMatch(/[,/] 0\)$/);
-  if (pane.lit) expect(pane).toMatchObject({ veil: 'none', frost: 'none' }); else expect(pane.frost).toContain('blur');
+  expect(pane.frost).toBe('none');
+  if (pane.lit) { expect(pane.color).toMatch(/[,/] 0\)$/); expect(pane.veil).toBe('none'); }
   const league = page.getByRole('group', { name: 'Order the league' }), goals = league.getByRole('button', { name: 'Most goals' });
   await goals.click();
   await expect(goals).toHaveAttribute('aria-pressed', 'true');

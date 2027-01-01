@@ -26,7 +26,14 @@ function SceneCanvas({ strength }: { strength: number }) {
     const name = chosenBackground();
     load(name).then(source => {
       const made = !ended && createScene(canvas.current!, source);
-      if (!made) return;
+      if (ended) return;
+      if (!made) {
+        // No graphics card. The browser would blur every pane with the processor, which makes the whole page slow (glass.css).
+        const plain = () => { document.documentElement.dataset.glass = 'plain'; };
+        const off = onAppearance(plain);
+        plain(); stop = () => { off(); delete document.documentElement.dataset.glass; };
+        return;
+      }
       const look = () => {
         if (made.waiting()) { waiting = requestAnimationFrame(look); return; }
         const scene = made.start();

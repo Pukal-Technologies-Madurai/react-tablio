@@ -72,6 +72,13 @@ test('spare width is used exactly and never breaks a limit', () => {
   }));
 });
 
+test('leftover pixels go to another column when the last one is at its limit', () => {
+  const columns = [...Array.from({length: 6}, () => ({width: 48})), {width: 48, maxWidth: 62}];
+  const fitted = fitColumns(columns, 429, () => true);
+  assert.equal(fitted.width, 429);
+  assert.ok(fitted.items.at(-1).width <= 62);
+});
+
 test('a dragged column finds its place and the preview keeps sections apart', () => {
   const layout = fitColumns([{id: 'p', width: 50, pinned: 'left'}, {id: 'a', width: 100}, {id: 'b', width: 200}, {id: 'c', width: 100}, {id: 'r', width: 60, pinned: 'right'}], 0, () => false);
   const scroll = {left: 0, width: 600}, [, a] = layout.items;

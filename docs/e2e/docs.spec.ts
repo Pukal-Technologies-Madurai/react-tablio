@@ -84,6 +84,8 @@ test('dark mode follows the system until it is chosen, and is remembered', async
 });
 
 test('the glass effect is one slider, off at first, with backgrounds that open with it', async ({ page }) => {
+  // Without a graphics card, as in CI, the landing page draws only a few frames per second with any look.
+  test.slow();
   await page.goto('/');
   const root = page.locator('html'), open = page.getByRole('button', { name: 'Glass effect' }), slider = page.getByRole('slider', { name: 'Glass effect' });
   await expect(root).not.toHaveAttribute('data-look');
@@ -115,6 +117,8 @@ test('the glass effect is one slider, off at first, with backgrounds that open w
 });
 
 test('panes stay glass after moving between pages, and choices flow', async ({ page }) => {
+  // Without a graphics card, as in CI, the landing page draws only a few frames per second with any look.
+  test.slow();
   await page.addInitScript(() => localStorage.setItem('tablio-glass', '100'));
   await page.goto('/docs');
   await page.getByRole('link', { name: 'React Tablio home' }).click();
@@ -123,7 +127,7 @@ test('panes stay glass after moving between pages, and choices flow', async ({ p
   await expect.poll(() => page.locator('.glass').evaluateAll(panes => panes.filter(pane => {
     for (let element: Element | null = pane; element; element = element.parentElement) if (getComputedStyle(element).opacity !== '1') return true;
     return false;
-  }).length)).toBe(0);
+  }).length), { timeout: 20_000 }).toBe(0);
   await expect(page.locator('html')).toHaveAttribute('data-scene', 'lit').catch(() => expect(page.locator('html')).toHaveAttribute('data-glass', 'plain'));
   // The scene draws the glass, so a pane has no veil of its own. Without a graphics card it is almost solid, because a blur would be slow.
   const pane = await page.locator('.lead').evaluate(element => ({

@@ -105,9 +105,23 @@ void main(){
 export type SceneState = { dark: boolean; phase: number; reveal: number; calm: number; strength: number; x: number; y: number };
 export type Pane = { left: number; top: number; width: number; height: number; radius: number };
 
+/** Some browsers draw in software without saying so, for example on servers and virtual machines. The name of the renderer tells. */
+function inSoftware(gl: WebGL2RenderingContext) {
+  // Chromium and Safari hide the name behind an extension. Firefox gives it directly.
+  let name = String(gl.getParameter(gl.RENDERER));
+  const details = name.startsWith('WebKit') && gl.getExtension('WEBGL_debug_renderer_info');
+  if (details) name = String(gl.getParameter(details.UNMASKED_RENDERER_WEBGL));
+  return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(name);
+}
+
 /** A context only where a graphics card draws it. In software the shader and the lenses would slow the page down. */
 const context = (canvas: HTMLCanvasElement) => {
-  try { return canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, failIfMajorPerformanceCaveat: true }); } catch { return null; }
+  try {
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, failIfMajorPerformanceCaveat: true });
+    if (!gl || !inSoftware(gl)) return gl;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch { /* No graphics. */ }
+  return null;
 };
 
 let refracts: boolean | undefined;
